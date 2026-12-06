@@ -16,6 +16,8 @@ missing context in a short conversation, never breaks your limits, and suggests 
 it learns which of your preferences are strict and which are flexible.
 
 The use cases and requirements are in **[docs/requirements.md](docs/requirements.md)**.
+New (6 Dec, proposed): limited use of a language model so you can describe your eating habits in your own words. See the
+section *Limited LLM support* there; feedback welcome.
 
 ## Try the app
 
