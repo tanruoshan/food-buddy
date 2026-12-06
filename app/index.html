@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6D9D2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Food buddy">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app-icon.svg">
+<title>Food buddy · RecSys26 demo</title>
+<script src="/icons.js"></script>
+<style>
+  :root {
+    --cream: #FBF7F2; --card: #FFFFFF; --ink: #3A322C; --muted: #8E857D; --line: #EEE6DD;
+    /* subdued pastels: soft background + deeper tone of the same hue for icons and text */
+    --tomato: #F6D9D2; --tomato-d: #B0604F; --sun: #F8E8C6; --sun-d: #94701F; --mint: #D5EBE2; --mint-d: #3D7D68;
+    --berry: #E0DEF3; --berry-d: #5E5A9E; --coffee: #E9DDD3; --coffee-d: #7A5A47; --pink: #F4DCE4; --pink-d: #9C5870;
+    --sky: #D7E7F2; --sky-d: #44759A; --primary: #C27464; --never: #B5524A; --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #EFE8E0; }
+  body { font: 16px/1.45 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  #app { max-width: 440px; margin: 0 auto; min-height: 100%; background: var(--cream); position: relative; display: flex; flex-direction: column; box-shadow: 0 0 40px rgba(80,50,20,.08); }
+  #view { flex: 1; padding: 20px 18px 96px; }
+  #view.flow { padding-bottom: 24px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 6px 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: 15px; margin: 22px 0 10px; color: var(--muted); font-weight: 650; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .ic { display: inline-block; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .tile { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; flex: none; }
+  .tile.sm { width: 36px; height: 36px; border-radius: 12px; }
+  .tile.lg { width: 64px; height: 64px; border-radius: 22px; }
+  .bg-tomato { background: var(--tomato); color: var(--tomato-d); } .bg-sun { background: var(--sun); color: var(--sun-d); }
+  .bg-mint { background: var(--mint); color: var(--mint-d); } .bg-berry { background: var(--berry); color: var(--berry-d); }
+  .bg-coffee { background: var(--coffee); color: var(--coffee-d); } .bg-pink { background: var(--pink); color: var(--pink-d); }
+  .bg-sky { background: var(--sky); color: var(--sky-d); }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 10px rgba(120,80,40,.06); }
+  .stack > * + * { margin-top: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .grow { flex: 1; min-width: 0; }
+  button { font: inherit; cursor: pointer; border: none; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--ink); color: #fff; border-radius: 999px; padding: 13px 22px; font-weight: 650; font-size: 16px; }
+  .btn.block { width: 100%; }
+  .btn.tomato { background: var(--primary); } .btn.mint { background: var(--mint-d); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+  .btn.sm { padding: 8px 14px; font-size: 14px; }
+  .btn:disabled { opacity: .4; }
+  .link { background: none; color: var(--muted); padding: 8px; font-size: 14px; text-decoration: underline; }
+  input[type=text] { font: inherit; width: 100%; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; outline: none; }
+  input[type=text]:focus { border-color: var(--primary); }
+  /* chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: #fff; border: 2px solid var(--line); font-size: 15px; font-weight: 600; color: var(--ink); }
+  .chip .ic { color: var(--muted); }
+  .chip.never { background: #F3D7D3; border-color: #E9BDB7; color: var(--never); } .chip.never .ic { color: var(--never); }
+  .chip.maybe { border: 2px dashed #D59A93; color: var(--never); } .chip.maybe .ic { color: var(--never); }
+  .chip.like { background: var(--mint); border-color: #BFDFD2; color: var(--mint-d); } .chip.like .ic { color: var(--mint-d); }
+  .chip.avoid { background: var(--sun); border-color: #EED8A6; color: var(--sun-d); } .chip.avoid .ic { color: var(--sun-d); }
+  .chip.learned { background: var(--berry); border-color: var(--berry); color: var(--berry-d); } .chip.learned .ic { color: var(--berry-d); }
+  .chip.have { background: var(--mint); border-color: var(--mint); color: var(--mint-d); }
+  .chip .x { margin-left: 2px; opacity: .6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  /* wizard */
+  .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-height: 40px; }
+  .iconbtn { width: 40px; height: 40px; border-radius: 14px; background: #fff; display: grid; place-items: center; color: var(--ink); box-shadow: 0 1px 6px rgba(120,80,40,.08); }
+  .progress { flex: 1; display: flex; gap: 6px; }
+  .progress i { flex: 1; height: 6px; border-radius: 6px; background: var(--line); }
+  .progress i.on { background: var(--primary); }
+  .hero { display: flex; gap: 10px; margin: 24px 0 18px; }
+  .hero .tile:nth-child(2) { transform: translateY(-10px) rotate(-6deg); } .hero .tile:nth-child(3) { transform: rotate(5deg); } .hero .tile:nth-child(4) { transform: translateY(-6px) rotate(-3deg); }
+  .footer-actions { position: sticky; bottom: 0; padding: 14px 0 6px; background: linear-gradient(transparent, var(--cream) 30%); margin-top: 18px; }
+  .toggle-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border-radius: 18px; padding: 14px; border: 2px solid transparent; box-shadow: 0 2px 10px rgba(120,80,40,.06); }
+  .toggle-card.on { border-color: var(--primary); }
+  .check { width: 26px; height: 26px; border-radius: 9px; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; flex: none; }
+  .on .check { background: var(--primary); border-color: var(--primary); }
+  /* home */
+  .action { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border-radius: 24px; padding: 18px; color: var(--ink) !important; }
+  .action .tile { background: rgba(255,255,255,.75); }
+  .action b { font-size: 18px; display: block; } .action span { font-size: 14px; color: var(--muted); }
+  .action.disabled { background: #F1EBE4 !important; color: var(--muted) !important; } .action.disabled .tile { background: #fff; color: var(--coffee-d); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--sun); color: var(--sun-d); }
+  /* chat */
+  .chat { display: flex; flex-direction: column; gap: 12px; }
+  .bubble { max-width: 85%; padding: 12px 15px; border-radius: 20px; background: #fff; box-shadow: 0 2px 8px rgba(120,80,40,.06); align-self: flex-start; border-bottom-left-radius: 6px; }
+  .bubble.me { align-self: flex-end; background: var(--ink); color: #fff; border-radius: 20px; border-bottom-right-radius: 6px; }
+  .bubble.relax { box-shadow: inset 4px 0 0 #E8CF95, 0 2px 8px rgba(120,80,40,.06); }
+  .bubble.restock { box-shadow: inset 4px 0 0 #A9D2C2, 0 2px 8px rgba(120,80,40,.06); }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .opt { background: var(--tomato); color: var(--tomato-d); font-weight: 700; border-radius: 999px; padding: 10px 16px; font-size: 15px; }
+  .opt.alt { background: #F3EEE7; color: var(--ink); }
+  .opt:disabled { opacity: .45; }
+  .rcard { background: #fff; border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(120,80,40,.07); align-self: stretch; }
+  .rcard .meta { font-size: 13px; color: var(--muted); }
+  .rcard .why { font-size: 14.5px; margin: 8px 0 12px; }
+  .fat { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .fat.low { background: var(--mint); color: var(--mint-d); } .fat.medium { background: var(--sun); color: var(--sun-d); } .fat.high { background: var(--tomato); color: var(--tomato-d); }
+  .done { text-align: center; padding: 22px 10px; }
+  .done .tile { margin: 0 auto 12px; }
+  /* bottom nav */
+  nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; background: #fff; display: flex; justify-content: space-around; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); z-index: 10; }
+  nav button { background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 650; padding: 6px 10px; border-radius: 14px; }
+  nav button.on { color: var(--tomato-d); background: var(--tomato); }
+  nav.hide { display: none; }
+  /* lists */
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px; background: #fff; border-radius: 18px; box-shadow: 0 2px 10px rgba(120,80,40,.05); }
+  .price { font-weight: 800; font-size: 17px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--mint); color: var(--mint-d); margin-top: 3px; }
+  .stars button { background: none; padding: 0 2px; color: #C9A042; }
+  .note { font-size: 12.5px; color: var(--muted); background: #FBF3E8; border-radius: 14px; padding: 10px 12px; margin-top: 16px; }
+  /* tour */
+  #tour { position: fixed; inset: 0; z-index: 50; display: none; }
+  #tour.show { display: block; }
+  #spot { position: fixed; border-radius: 22px; box-shadow: 0 0 0 9999px rgba(43,33,24,.62); transition: all .25s ease; pointer-events: none; }
+  #tip { position: fixed; left: 50%; transform: translateX(-50%); width: min(400px, calc(100% - 32px)); background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+  #tip .steps { font-size: 12px; color: var(--muted); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="view"></main>
+  <nav id="nav">
+    <button data-tab="home" data-tour="nav-home" onclick="go('home')"></button>
+    <button data-tab="pantry" data-tour="nav-pantry" onclick="go('pantry')"></button>
+    <button data-tab="offers" data-tour="nav-offers" onclick="go('offers')"></button>
+    <button data-tab="me" data-tour="nav-me" onclick="go('me')"></button>
+  </nav>
+</div>
+<div id="tour"><div id="spot"></div><div id="tip"></div></div>
+
+<script>
+/* ---------- basics ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = (n, s = 22) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24">${ICONS[n] || ICONS["carrot"]}</svg>`;
+const tile = (n, color, cls = "") => `<span class="tile ${cls} bg-${color}">${icon(n, cls === "sm" ? 18 : cls === "lg" ? 30 : 24)}</span>`;
+const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+               set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
+let USER = store.get("foodbuddy_user") || "u_demo";
+let S = null, SESSION = null, CHAT = [], GOAL = null, SETUP = null, STEP = 0, CONFIRM = null;
+
+async function api(path, body = {}) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user: USER, ...body})});
+  const d = await r.json(); S = d.state; return d.messages || [];
+}
+async function loadState() { S = await (await fetch("/api/state?user=" + encodeURIComponent(USER))).json(); }
+
+/* ---------- knowledge shown on the setup screens (demo) ---------- */
+const NEVER = [["peanut","Peanuts","nut"],["tree nuts","Tree nuts","nut"],["dairy","Milk & dairy","milk"],["egg","Eggs","egg"],
+  ["gluten","Gluten","wheat"],["fish","Fish","fish"],["shellfish","Shellfish","shell"],["soy","Soy","bean"],["sesame","Sesame","sprout"],
+  ["vegetarian","Vegetarian","salad"],["vegan","Vegan","vegan"]];
+const TASTES = [["broccoli","Broccoli","leaf"],["tomato","Tomatoes","cherry"],["cheese","Cheese","pizza"],["chicken","Chicken","drumstick"],
+  ["salmon","Salmon","fish"],["mushroom","Mushrooms","sprout"],["lentil","Lentils","bean"],["egg","Eggs","egg"],["pasta","Pasta","utensils"],
+  ["rice","Rice","wheat"],["spinach","Spinach","leaf"],["pepper","Bell pepper","apple"],["onion","Onion","citrus"],["garlic","Garlic","sprout"],
+  ["coconut","Coconut","cherry"],["chili","Chili","flame"]];
+const LIMITS = [["kcal",150,"Lighter dishes","at most 150 kcal per 100 g","scale","sky"],
+  ["carbohydrates",15,"Lower carb","at most 15 g carbs per 100 g","wheat","sun"],
+  ["fat",10,"Lower fat","at most 10 g fat per 100 g (FSA: below 'high')","gauge","pink"]];
+const STAPLES = ["eggs","onion","garlic","pasta","rice","canned tomatoes","milk","butter","cheddar cheese","potatoes","olive oil","flour","broccoli","bell pepper"];
+const label = v => (NEVER.find(x => x[0] === v) || TASTES.find(x => x[0] === v) || [v, v[0].toUpperCase() + v.slice(1)])[1];
+const iconFor = v => (NEVER.find(x => x[0] === v) || TASTES.find(x => x[0] === v) || [0,0,"carrot"])[2];
+function recipeIcon(t) {
+  t = t.toLowerCase();
+  for (const [k, i] of [["soup","soup"],["salad","salad"],["omelette","egg"],["shakshuka","egg"],["pasta","utensils"],["noodle","utensils"],
+    ["gnocchi","utensils"],["curry","cooking-pot"],["chili","flame"],["risotto","cooking-pot"],["stir","cooking-pot"],["salmon","fish"],
+    ["tuna","fish"],["pancake","cake-slice"],["wrap","sandwich"],["casserole","chef-hat"]]) if (t.includes(k)) return i;
+  return "chef-hat";
+}
+const COLORS = ["tomato","mint","berry","sun","pink","sky"];
+
+/* ---------- navigation ---------- */
+const TABS = {home: ["house","Home"], pantry: ["refrigerator","Pantry"], offers: ["tag","Offers"], me: ["user-round","Me"]};
+document.querySelectorAll("nav button").forEach(b => { const [i, l] = TABS[b.dataset.tab]; b.innerHTML = icon(i, 22) + l; });
+let SCREEN = "home";
+function go(screen) {
+  SCREEN = screen; CONFIRM = null;
+  const flow = ["welcome","setup","chat"].includes(screen);
+  $("nav").classList.toggle("hide", flow); $("view").classList.toggle("flow", flow);
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === screen));
+  $("view").innerHTML = ({welcome, setup: setupScreen, home, chat: chatScreen, pantry: pantryScreen, offers: offersScreen, me: meScreen})[screen]();
+  window.scrollTo(0, 0);
+}
+function rerender() { const y = window.scrollY; go(SCREEN); window.scrollTo(0, y); }
+
+/* ---------- welcome + setup wizard ---------- */
+function welcome() {
+  return `<div class="hero">${tile("chef-hat","tomato","lg")}${tile("carrot","sun","lg")}${tile("shopping-basket","mint","lg")}${tile("coffee","coffee","lg")}</div>
+  <h1>Hi! I'm your food buddy.</h1>
+  <p class="muted">I help you decide what to eat, with what you have and what you like, and I never suggest anything you can't eat.</p>
+  <div class="stack" style="margin:22px 0">
+    <div class="row">${tile("cooking-pot","tomato","sm")}<div>Recipes from what's in your kitchen</div></div>
+    <div class="row">${tile("sparkles","berry","sm")}<div>Something new that still fits your taste</div></div>
+    <div class="row">${tile("tag","mint","sm")}<div>A nudge when your usual groceries are on offer</div></div>
+  </div>
+  <div class="footer-actions"><button class="btn tomato block" onclick="startSetup()">Let's set you up ${icon("arrow-right",20)}</button>
+  <p class="small muted" style="text-align:center;margin-top:10px">Takes about a minute. You can change everything later.</p></div>`;
+}
+function startSetup() {
+  const k = S.constraints || [];
+  SETUP = {name: S.profile.name || "",
+    never: k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) >= 1 && c.origin === "stated").map(c => c.value),
+    maybe: k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) < 1).map(c => c.value),
+    like: k.filter(c => c.origin === "stated" && c.operator === "prefer").map(c => c.value),
+    avoid: k.filter(c => c.origin === "stated" && c.operator === "avoid").map(c => c.value),
+    limits: Object.fromEntries(k.filter(c => c.operator === "<=").map(c => [c.attribute, Number(c.value)])),
+    pantry: [...S.pantry]};
+  STEP = 1; go("setup");
+}
+const STEPS = 5;
+function setupScreen() {
+  const back = `<button class="iconbtn" onclick="${STEP === 1 ? "go(S.profile.onboarded ? 'me' : 'welcome')" : "STEP--;go('setup')"}" aria-label="Back">${icon("arrow-left")}</button>`;
+  const bar = `<div class="topbar">${back}<div class="progress">${[...Array(STEPS)].map((_, i) => `<i class="${i < STEP ? "on" : ""}"></i>`).join("")}</div></div>`;
+  const next = (txt = "Next", skip = false) => `<div class="footer-actions"><button class="btn tomato block" onclick="nextStep()">${txt} ${icon("arrow-right",20)}</button>
+    ${skip ? `<div style="text-align:center"><button class="link" onclick="nextStep()">Skip for now</button></div>` : ""}</div>`;
+  if (STEP === 1) return bar + `${tile("user-round","berry","lg")}<h1 style="margin-top:16px">What should I call you?</h1>
+    <p class="muted">Just a first name or nickname.</p><input type="text" id="nm" value="${esc(SETUP.name)}" placeholder="e.g. Ruo Shan" oninput="SETUP.name=this.value" onkeydown="if(event.key==='Enter')nextStep()">` + next();
+  if (STEP === 2) return bar + `${tile("ban","tomato","lg")}<h1 style="margin-top:16px">Anything you must never eat?</h1>
+    <p class="muted">Allergies, intolerances or your diet. Tap once for <b style="color:var(--never)">never</b>, twice for <b>not sure</b>.</p>
+    <div class="chips">${NEVER.map(([v, l, i]) => chip3(v, l, i, "never", "maybe")).join("")}${customChips("never","maybe",NEVER)}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="cust" placeholder="Something else, e.g. celery" onkeydown="if(event.key==='Enter')addCustom('never')">
+    <button class="iconbtn" onclick="addCustom('never')" aria-label="Add">${icon("plus")}</button></div>
+    <div class="legend"><span><span class="dot" style="background:var(--never)"></span>never: I won't suggest it</span><span><span class="dot" style="border:2px dashed var(--never)"></span>not sure: treated as never until I ask you</span></div>` + next("Next", true);
+  if (STEP === 3) return bar + `${tile("heart","pink","lg")}<h1 style="margin-top:16px">What do you enjoy?</h1>
+    <p class="muted">Tap once if you <b style="color:var(--mint-d)">like</b> it, twice if you'd <b style="color:var(--sun-d)">rather avoid</b> it. I'll learn the rest as we go.</p>
+    <div class="chips">${TASTES.map(([v, l, i]) => chip3(v, l, i, "like", "avoid")).join("")}</div>` + next("Next", true);
+  if (STEP === 4) return bar + `${tile("gauge","sky","lg")}<h1 style="margin-top:16px">Any nutrition goals?</h1>
+    <p class="muted">Optional. These work as strict limits (values per 100 g, like in our recipe data).</p>
+    <div class="stack">${LIMITS.map(([a, val, t, d, i, c]) => `<button class="toggle-card ${SETUP.limits[a] ? "on" : ""}" onclick="toggleLimit('${a}',${val})">
+      ${tile(i, c, "sm")}<div class="grow"><b>${t}</b><div class="small muted">${d}</div></div><span class="check">${icon("check",16)}</span></button>`).join("")}</div>` + next("Next", true);
+  if (STEP === 5) return bar + `${tile("refrigerator","mint","lg")}<h1 style="margin-top:16px">What's in your kitchen?</h1>
+    <p class="muted">Tap what you have right now. I'll use it for "Cook with what I have".</p>
+    <div class="chips">${[...new Set([...STAPLES, ...SETUP.pantry])].map(v => `<button class="chip ${SETUP.pantry.includes(v) ? "have" : ""}" onclick="togglePantry('${esc(v)}')">${SETUP.pantry.includes(v) ? icon("check",16) : icon("plus",16)}${esc(v)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="cust" placeholder="Something else" onkeydown="if(event.key==='Enter')addCustom('pantry')">
+    <button class="iconbtn" onclick="addCustom('pantry')" aria-label="Add">${icon("plus")}</button></div>` + next("Finish setup");
+  return "";
+}
+function chip3(v, l, i, a, b) {
+  const st = SETUP[a].includes(v) ? a : SETUP[b].includes(v) ? b : "";
+  const ic = st === "maybe" ? "circle-help" : st === "never" ? "ban" : st === "like" ? "heart" : st === "avoid" ? "thumbs-down" : i;
+  return `<button class="chip ${st}" onclick="cycle('${esc(v)}','${a}','${b}')">${icon(ic, 18)}${esc(l)}</button>`;
+}
+function customChips(a, b, known) {
+  return [...SETUP[a], ...SETUP[b]].filter(v => !known.find(k => k[0] === v)).map(v => chip3(v, label(v), "carrot", a, b)).join("");
+}
+function cycle(v, a, b) {
+  const rm = (k) => SETUP[k] = SETUP[k].filter(x => x !== v);
+  if (SETUP[a].includes(v)) { rm(a); SETUP[b].push(v); } else if (SETUP[b].includes(v)) { rm(b); } else { SETUP[a].push(v); }
+  rerender();
+}
+function addCustom(kind) {
+  const v = $("cust").value.trim().toLowerCase(); if (!v) return;
+  if (kind === "pantry") { if (!SETUP.pantry.includes(v)) SETUP.pantry.push(v); } else if (!SETUP.never.includes(v)) SETUP.never.push(v);
+  rerender(); setTimeout(() => $("cust") && $("cust").focus(), 0);
+}
+function toggleLimit(a, val) { SETUP.limits[a] = SETUP.limits[a] ? null : val; rerender(); }
+function togglePantry(v) { SETUP.pantry = SETUP.pantry.includes(v) ? SETUP.pantry.filter(x => x !== v) : [...SETUP.pantry, v]; rerender(); }
+async function nextStep() {
+  if (STEP < STEPS) { STEP++; return go("setup"); }
+  const first = !S.profile.onboarded;
+  await api("/api/setup", {name: SETUP.name, strict: SETUP.never, unsure: SETUP.maybe, like: SETUP.like, avoid: SETUP.avoid, limits: SETUP.limits, pantry: SETUP.pantry});
+  go("home");
+  if (first || !S.profile.tour_done) setTimeout(startTour, 350);
+}
+
+/* ---------- home ---------- */
+function home() {
+  const name = S.profile.name ? `, ${esc(S.profile.name)}` : "";
+  const restock = (S.restock || []).map(r => `<div class="item">${tile("shopping-basket","mint","sm")}<div class="grow"><b>${esc(r.ingredient)}</b> is on offer
+      <div class="small muted">${esc(r.product)} · ${esc(r.store)} · €${r.price.toFixed(2)}. You usually have it.</div></div>
+      <button class="btn mint sm" onclick="restock('${esc(r.ingredient)}')">Add</button></div>`).join("");
+  const recent = S.history.slice(0, 3).map(h => `<div class="item">${tile(recipeIcon(h.title), "sun", "sm")}<div class="grow">${esc(h.title)}</div>
+      ${h.type === "cooked" ? `<span class="small" style="color:#C9A042">${"★".repeat(h.rating)}</span>` : `<button class="btn ghost sm" onclick="go('me')">Rate</button>`}</div>`).join("");
+  return `<div class="row" style="justify-content:space-between"><div><div class="muted small">${greeting()}</div><h1>Hi${name}!</h1></div>${tile("chef-hat","tomato")}</div>
+  <p class="muted">What would help right now?</p>
+  <div class="stack">
+    <button class="action bg-tomato" data-tour="cook" onclick="startChat('at_hand')">${tile("cooking-pot","tomato")}<div><b>Cook with what I have</b><span>Uses your pantry</span></div></button>
+    <button class="action bg-berry" data-tour="new" onclick="startChat('new')">${tile("sparkles","berry")}<div><b>Something new</b><span>New for you, still your taste</span></div></button>
+    <div class="action disabled">${tile("coffee","coffee")}<div class="grow"><b>Eating out in Regensburg</b><span>Cafés &amp; restaurants</span></div><span class="pill">later</span></div>
+  </div>
+  ${restock ? `<h2>On offer this week</h2><div class="stack">${restock}</div>` : ""}
+  ${recent ? `<h2>Recently chosen</h2><div class="stack">${recent}</div>` : ""}
+  ${S.demo_data ? `<div class="note">${icon("info",16)} Demo: ${S.n_recipes} sample recipes and invented offers until the lab data is loaded. Everything you enter is saved in the database.</div>` : ""}`;
+}
+function greeting() { const h = new Date().getHours(); return h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+async function restock(i) { await api("/api/pantry", {ingredient: i}); rerender(); }
+
+/* ---------- conversation ---------- */
+async function startChat(goal) {
+  GOAL = goal; CHAT = []; SESSION = null;
+  go("chat");
+  push(await api("/api/chat/start", {goal}));
+}
+function push(msgs) {
+  for (const m of msgs) { if (m.kind === "session") SESSION = m.session; else CHAT.push(m); }
+  go("chat"); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+}
+function chatScreen() {
+  const title = GOAL === "new" ? ["sparkles","berry","Something new"] : ["cooking-pot","tomato","Cook with what I have"];
+  const last = CHAT.length - 1;
+  const body = CHAT.map((m, idx) => {
+    if (m.role === "me") return `<div class="bubble me">${esc(m.text)}</div>`;
+    if (m.kind === "done") return `<div class="card done">${tile("party-popper","sun","lg")}<h1 style="font-size:22px">Enjoy your ${esc(m.title)}!</h1>
+      <p class="muted small">Rate it under <b>Me</b> once you've cooked it. That helps me get better.</p>
+      <button class="btn tomato" onclick="go('home')">Back home</button></div>`;
+    const live = idx === last || (CHAT.slice(idx + 1).every(x => x.role !== "me"));
+    let h = `<div class="bubble ${m.kind}">${esc(m.text)}`;
+    if (m.options) h += `<div class="opts">${m.options.map(o => `<button class="opt ${/^(no|stop|dislike|continue)/.test(o.value) ? "alt" : ""}" ${live ? "" : "disabled"} onclick="answer('${esc(o.value)}','${esc(o.label)}')">${esc(o.label)}</button>`).join("")}</div>`;
+    h += `</div>`;
+    if (m.recipes) h += m.recipes.map((r, j) => `<div class="rcard" style="${r.skipped ? "opacity:.45" : ""}"><div class="row">${tile(recipeIcon(r.title), COLORS[j % COLORS.length])}<div class="grow"><b>${esc(r.title)}</b>
+        <div class="meta">${r.minutes ? icon("clock",13) + " " + r.minutes + " min" : ""}${r.kcal != null ? " · " + r.kcal + " kcal/100 g" : ""} ${r.fat ? `<span class="fat ${r.fat}">fat ${r.fat}</span>` : ""}</div></div></div>
+        <div class="why">${esc(r.why)}</div>
+        ${r.skipped ? `<div class="small muted">${icon("thumbs-down",14)} Skipped</div>` : live ? `<div class="row"><button class="btn tomato sm grow" onclick="feedback('${esc(r.id)}','${esc(r.title)}',true)">${icon("check",18)} I'll cook this</button>
+        <button class="btn ghost sm" onclick="feedback('${esc(r.id)}','${esc(r.title)}',false)">Not this</button></div>` : ""}</div>`).join("")
+        + (live ? `<button class="btn ghost sm" style="align-self:center" onclick="more()">None of these, show others</button>` : "");
+    return h;
+  }).join("");
+  return `<div class="topbar"><button class="iconbtn" onclick="go('home')" aria-label="Back">${icon("arrow-left")}</button>${tile(title[0], title[1], "sm")}<b>${title[2]}</b></div>
+    <div class="chat">${body || `<div class="bubble">…</div>`}</div>`;
+}
+async function answer(value, lbl) {
+  if (value.startsWith("nav:")) return go(value.slice(4));
+  CHAT.push({role: "me", text: lbl}); push(await api("/api/chat/answer", {session: SESSION, value}));
+}
+async function feedback(id, title, accept) {
+  await api("/api/feedback", {session: SESSION, recipe_id: id, accept});
+  if (accept) {
+    CHAT.push({role: "me", text: `I'll cook ${title}.`}, {kind: "done", title});
+    go("chat"); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+  } else {  // keep the other suggestions usable; mark this one as skipped
+    CHAT.forEach(m => (m.recipes || []).forEach(r => { if (r.id === id) r.skipped = true; }));
+    rerender();
+  }
+}
+async function more() { CHAT.push({role: "me", text: "None of these."}); push(await api("/api/more", {session: SESSION})); }
+
+/* ---------- pantry ---------- */
+function pantryScreen() {
+  const add = STAPLES.filter(v => !S.pantry.includes(v));
+  return `<div class="row">${tile("refrigerator","mint")}<div><h1>My pantry</h1></div></div>
+  <p class="muted">What you have at home. I use it for "Cook with what I have".</p>
+  <div class="row"><input type="text" id="pin" placeholder="Add an ingredient, e.g. eggs" onkeydown="if(event.key==='Enter')addPantry()">
+  <button class="iconbtn" onclick="addPantry()" aria-label="Add">${icon("plus")}</button></div>
+  <h2>In my kitchen (${S.pantry.length})</h2>
+  <div class="chips">${S.pantry.map(v => `<button class="chip have" onclick="removePantry('${esc(v)}')">${esc(v)}<span class="x">${icon("x",16)}</span></button>`).join("") || `<span class="muted small">Nothing yet. Add what you have.</span>`}</div>
+  ${add.length ? `<h2>Quick add</h2><div class="chips">${add.map(v => `<button class="chip" onclick="quickPantry('${esc(v)}')">${icon("plus",16)}${esc(v)}</button>`).join("")}</div>` : ""}`;
+}
+async function addPantry() { const v = $("pin").value.trim(); if (!v) return; await api("/api/pantry", {ingredient: v}); rerender(); setTimeout(() => $("pin").focus(), 0); }
+async function quickPantry(v) { await api("/api/pantry", {ingredient: v}); rerender(); }
+async function removePantry(v) { await api("/api/pantry", {ingredient: v, action: "remove"}); rerender(); }
+
+/* ---------- offers ---------- */
+function offersScreen() {
+  return `<div class="row">${tile("tag","sun")}<div><h1>Offers this week</h1></div></div>
+  <p class="muted">I use these gently: a new recipe with an offer ranks a bit higher, and I tell you when something you usually have is cheaper.</p>
+  <div class="stack">${S.offers.map((o, j) => `<div class="item">${tile(o.usual ? "shopping-basket" : "store", COLORS[(j + 1) % COLORS.length], "sm")}
+    <div class="grow"><b>${esc(o.ingredient)}</b><div class="small muted">${icon("map-pin",13)} ${esc(o.product)} · ${esc(o.store)}</div>
+    ${o.usual && !o.have ? `<span class="tag">you usually have this</span>` : o.have ? `<span class="small muted">in your pantry</span>` : ""}</div>
+    <div style="text-align:right"><div class="price">€${o.price.toFixed(2)}</div>${o.have ? "" : `<button class="btn ghost sm" style="margin-top:4px" onclick="quickPantry('${esc(o.ingredient)}')">Add</button>`}</div></div>`).join("")}</div>
+  <div class="note">${icon("info",16)} Demo data: invented stores and prices, not real offers.</div>`;
+}
+
+/* ---------- me / profile ---------- */
+function meScreen() {
+  const k = S.constraints;
+  const chips = (list, cls, ic) => list.map(c => `<span class="chip ${cls}">${icon(ic(c), 16)}${esc(c.attribute === "ingredient" ? label(c.value) : limitLabel(c))}</span>`).join("");
+  const never = k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) >= 1);
+  const maybe = k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) < 1);
+  const lim = k.filter(c => c.operator === "<=");
+  const likes = k.filter(c => c.strength === "soft" && c.origin === "stated");
+  const learned = k.filter(c => c.strength === "soft" && c.origin === "learned");
+  const hist = S.history.map(h => `<div class="item">${tile(recipeIcon(h.title), "sun", "sm")}<div class="grow">${esc(h.title)}<div class="stars">
+    ${[1,2,3,4,5].map(n => `<button onclick="rate('${esc(h.id)}',${n})" aria-label="${n} stars">${n <= (h.rating || 0) ? "★" : "☆"}</button>`).join("")}</div></div></div>`).join("");
+  return `<div class="row">${`<span class="tile lg bg-berry" style="font-size:26px;font-weight:800">${esc((S.profile.name || USER)[0].toUpperCase())}</span>`}
+    <div><h1>${esc(S.profile.name || "My profile")}</h1><div class="small muted">user id: ${esc(USER)}</div></div></div>
+  <h2>Never</h2><div class="chips">${chips(never, "never", () => "ban")}${chips(maybe, "maybe", () => "circle-help")}${chips(lim, "never", () => "gauge") || ""}${!never.length && !maybe.length && !lim.length ? `<span class="muted small">Nothing set.</span>` : ""}</div>
+  <h2>Likes &amp; dislikes</h2><div class="chips">${chips(likes.filter(c => c.operator !== "avoid"), "like", () => "heart")}${chips(likes.filter(c => c.operator === "avoid"), "avoid", () => "thumbs-down") || (likes.length ? "" : `<span class="muted small">Nothing set.</span>`)}</div>
+  ${learned.length ? `<h2>Learned from your choices</h2><div class="chips">${learned.map(c => `<span class="chip learned">${icon((c.weight ?? 0) < 0 || c.operator === "avoid" ? "thumbs-down" : "thumbs-up", 16)}${esc(c.value)}</span>`).join("")}</div>
+    <p class="small muted" style="margin-top:8px">I picked these up from what you accepted, skipped and rated.</p>` : ""}
+  <div class="stack" style="margin-top:16px"><button class="btn ghost block" onclick="startSetup()">${icon("list-checks",20)} Edit my setup</button></div>
+  <h2>My history</h2><div class="stack">${hist || `<span class="muted small">Nothing chosen yet.</span>`}</div>
+  <h2>App</h2><div class="stack">
+    <button class="btn ghost block" onclick="go('home');setTimeout(startTour,300)">${icon("play",20)} Replay the app tour</button>
+    <div class="row"><input type="text" id="uid" value="${esc(USER)}"><button class="btn ghost sm" onclick="switchUser()">Switch user</button></div>
+    <button class="btn ghost block" style="color:var(--never)" onclick="resetMe()">${icon("trash-2",20)} ${CONFIRM === "reset" ? "Tap again to delete everything" : "Reset my data"}</button></div>
+  <div class="note">Icons: Lucide (ISC licence). Demo for RecSys26 · Tan &amp; Manzenberger.</div>`;
+}
+const limitLabel = c => { const v = Number(c.value); return ({kcal: `≤ ${v} kcal`, carbohydrates: `≤ ${v} g carbs`, fat: `≤ ${v} g fat`})[c.attribute] + " per 100 g"; };
+async function rate(id, n) { await api("/api/rate", {recipe_id: id, rating: n}); rerender(); }
+async function switchUser() { USER = $("uid").value.trim() || "u_demo"; store.set("foodbuddy_user", USER); await boot(); }
+async function resetMe() { if (CONFIRM !== "reset") { CONFIRM = "reset"; const y = window.scrollY; $("view").innerHTML = meScreen(); window.scrollTo(0, y); return; } await api("/api/reset"); await boot(); }
+
+/* ---------- first-time tour ---------- */
+const TOUR = [
+  ["cook", "Start here", "Tell me you want to cook with what you have. I ask one or two short questions, then suggest up to three recipes, each with a reason."],
+  ["new", "Feeling adventurous?", "I suggest dishes you haven't had yet that still match your taste, and I mention when an ingredient is on offer."],
+  ["nav-pantry", "Your pantry", "Keep it up to date. The more I know about your kitchen, the better 'Cook with what I have' works."],
+  ["nav-offers", "Offers", "This week's deals near you. I'll tell you when something you usually have is cheaper."],
+  ["nav-me", "You", "Your limits, likes and history. Rate what you cooked, and you can replay this tour here."],
+];
+let TI = 0;
+function startTour() { TI = 0; $("tour").classList.add("show"); showTip(); }
+function showTip() {
+  const [key, title, text] = TOUR[TI];
+  const el = document.querySelector(`[data-tour="${key}"]`);
+  if (!el) return endTour();
+  el.scrollIntoView({block: "center"});
+  const r = el.getBoundingClientRect(), pad = 6, spot = $("spot"), tip = $("tip");
+  Object.assign(spot.style, {left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px"});
+  tip.innerHTML = `<div class="steps">${TI + 1} of ${TOUR.length}</div><h1 style="font-size:20px;margin:4px 0">${title}</h1><p class="muted">${text}</p>
+    <div class="row" style="justify-content:space-between"><button class="link" onclick="endTour()">Skip tour</button>
+    <button class="btn tomato sm" onclick="nextTip()">${TI === TOUR.length - 1 ? "Got it" : "Next"} ${icon("arrow-right",18)}</button></div>`;
+  const below = r.bottom + 16, above = r.top - 16;
+  if (below + 200 < window.innerHeight) { tip.style.top = below + "px"; tip.style.bottom = ""; }
+  else { tip.style.top = ""; tip.style.bottom = (window.innerHeight - above) + "px"; }
+}
+function nextTip() { if (++TI < TOUR.length) showTip(); else endTour(); }
+async function endTour() { $("tour").classList.remove("show"); await api("/api/tour_done"); }
+window.addEventListener("resize", () => { if ($("tour").classList.contains("show")) showTip(); });
+
+/* ---------- start ---------- */
+async function boot() { await loadState(); go(S.profile.onboarded ? "home" : "welcome"); }
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "Food buddy (RecSys26 demo)",
+  "short_name": "Food buddy",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F2",
+  "theme_color": "#F6D9D2",
+  "icons": [{"src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
