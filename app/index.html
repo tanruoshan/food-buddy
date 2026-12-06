@@ -112,6 +112,24 @@
   .tag { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--mint); color: var(--mint-d); margin-top: 3px; }
   .stars button { background: none; padding: 0 2px; color: #C9A042; }
   .note { font-size: 12.5px; color: var(--muted); background: #FBF3E8; border-radius: 14px; padding: 10px 12px; margin-top: 16px; }
+  /* language layer (mock) */
+  textarea { font: inherit; width: 100%; min-height: 120px; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; outline: none; resize: vertical; }
+  textarea:focus { border-color: var(--primary); }
+  textarea:disabled, input:disabled { background: #F6F1EB; color: var(--muted); }
+  .ai { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--berry-d); background: var(--berry); border-radius: 999px; padding: 1px 7px; margin-bottom: 4px; }
+  .chip.sugg { box-shadow: 0 0 0 2px var(--berry) inset; }
+  .chip .spark { color: var(--berry-d) !important; }
+  .understood { background: var(--berry); color: var(--berry-d); border-radius: 16px; padding: 12px 14px; font-size: 14.5px; margin-top: 12px; }
+  .understood ul { margin: 6px 0 0; padding-left: 18px; }
+  .switch { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(120,80,40,.06); }
+  .knob { width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: left .2s; }
+  .switch.on .knob { background: var(--berry-d); } .switch.on .knob::after { left: 21px; }
+  .composer { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--cream) 35%); margin-top: 8px; }
+  .composer input { flex: 1; }
+  .typing span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin: 0 2px; animation: blink 1s infinite; }
+  .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
   /* tour */
   #tour { position: fixed; inset: 0; z-index: 50; display: none; }
   #tour.show { display: block; }
@@ -207,10 +225,11 @@ function startSetup() {
     like: k.filter(c => c.origin === "stated" && c.operator === "prefer").map(c => c.value),
     avoid: k.filter(c => c.origin === "stated" && c.operator === "avoid").map(c => c.value),
     limits: Object.fromEntries(k.filter(c => c.operator === "<=").map(c => [c.attribute, Number(c.value)])),
-    pantry: [...S.pantry]};
+    pantry: [...S.pantry], text: "", suggested: new Set(), fromText: new Set(), nlu: null};
   STEP = 1; go("setup");
 }
-const STEPS = 5;
+const STEPS = 6;
+const aiOn = () => S.settings && S.settings.ai_consent === "1";
 function setupScreen() {
   const back = `<button class="iconbtn" onclick="${STEP === 1 ? "go(S.profile.onboarded ? 'me' : 'welcome')" : "STEP--;go('setup')"}" aria-label="Back">${icon("arrow-left")}</button>`;
   const bar = `<div class="topbar">${back}<div class="progress">${[...Array(STEPS)].map((_, i) => `<i class="${i < STEP ? "on" : ""}"></i>`).join("")}</div></div>`;
@@ -218,20 +237,30 @@ function setupScreen() {
     ${skip ? `<div style="text-align:center"><button class="link" onclick="nextStep()">Skip for now</button></div>` : ""}</div>`;
   if (STEP === 1) return bar + `${tile("user-round","berry","lg")}<h1 style="margin-top:16px">What should I call you?</h1>
     <p class="muted">Just a first name or nickname.</p><input type="text" id="nm" value="${esc(SETUP.name)}" placeholder="e.g. Ruo Shan" oninput="SETUP.name=this.value" onkeydown="if(event.key==='Enter')nextStep()">` + next();
-  if (STEP === 2) return bar + `${tile("ban","tomato","lg")}<h1 style="margin-top:16px">Anything you must never eat?</h1>
+  if (STEP === 2) return bar + `${tile("message-circle","berry","lg")}<h1 style="margin-top:16px">Tell me in your own words</h1>
+    <p class="muted">How do you eat? Anything you can't have, what you love, what you have at home. I'll fill in the next steps for you to check.</p>
+    ${consentSwitch()}
+    <textarea id="words" style="margin-top:12px" ${aiOn() ? "" : "disabled"} placeholder="e.g. I'm lactose intolerant and hate coriander. I love broccoli and spicy food, and I'm trying to eat fewer carbs. I have eggs, rice and onions at home." oninput="SETUP.text=this.value">${esc(SETUP.text)}</textarea>
+    <button class="btn ghost block" style="margin-top:10px" ${aiOn() ? "" : "disabled"} onclick="understand()">${icon("sparkles",20)} Understand my text</button>
+    ${SETUP.nlu ? `<div class="understood"><span class="ai">${icon("sparkles",12)} AI · mock</span><b> I understood:</b>
+      <ul>${SETUP.nlu.understood.length ? SETUP.nlu.understood.map(u => `<li>${esc(u)}</li>`).join("") : "<li>nothing I recognise yet. Try naming foods.</li>"}</ul>
+      <div class="small" style="margin-top:6px">You'll confirm each item in the next steps. "Never" items only count once you tap them.</div></div>` : ""}
+    <p class="small muted" style="margin-top:10px">${icon("info",14)} Mock: simple keyword matching stands in for the language model; nothing leaves your computer.</p>` + next(SETUP.nlu ? "Check the suggestions" : "Next", !SETUP.nlu);
+  if (STEP === 3) return bar + `${tile("ban","tomato","lg")}<h1 style="margin-top:16px">Anything you must never eat?</h1>
     <p class="muted">Allergies, intolerances or your diet. Tap once for <b style="color:var(--never)">never</b>, twice for <b>not sure</b>.</p>
+    ${[...SETUP.suggested].some(v => SETUP.maybe.includes(v)) ? `<div class="understood" style="margin:0 0 12px">${icon("sparkles",14)} Items with a purple ring come from your text. Tap them to confirm as <b>never</b>.</div>` : ""}
     <div class="chips">${NEVER.map(([v, l, i]) => chip3(v, l, i, "never", "maybe")).join("")}${customChips("never","maybe",NEVER)}</div>
     <div class="row" style="margin-top:12px"><input type="text" id="cust" placeholder="Something else, e.g. celery" onkeydown="if(event.key==='Enter')addCustom('never')">
     <button class="iconbtn" onclick="addCustom('never')" aria-label="Add">${icon("plus")}</button></div>
     <div class="legend"><span><span class="dot" style="background:var(--never)"></span>never: I won't suggest it</span><span><span class="dot" style="border:2px dashed var(--never)"></span>not sure: treated as never until I ask you</span></div>` + next("Next", true);
-  if (STEP === 3) return bar + `${tile("heart","pink","lg")}<h1 style="margin-top:16px">What do you enjoy?</h1>
+  if (STEP === 4) return bar + `${tile("heart","pink","lg")}<h1 style="margin-top:16px">What do you enjoy?</h1>
     <p class="muted">Tap once if you <b style="color:var(--mint-d)">like</b> it, twice if you'd <b style="color:var(--sun-d)">rather avoid</b> it. I'll learn the rest as we go.</p>
-    <div class="chips">${TASTES.map(([v, l, i]) => chip3(v, l, i, "like", "avoid")).join("")}</div>` + next("Next", true);
-  if (STEP === 4) return bar + `${tile("gauge","sky","lg")}<h1 style="margin-top:16px">Any nutrition goals?</h1>
+    <div class="chips">${TASTES.map(([v, l, i]) => chip3(v, l, i, "like", "avoid")).join("")}${customChips("like","avoid",TASTES)}</div>` + next("Next", true);
+  if (STEP === 5) return bar + `${tile("gauge","sky","lg")}<h1 style="margin-top:16px">Any nutrition goals?</h1>
     <p class="muted">Optional. These work as strict limits (values per 100 g, like in our recipe data).</p>
     <div class="stack">${LIMITS.map(([a, val, t, d, i, c]) => `<button class="toggle-card ${SETUP.limits[a] ? "on" : ""}" onclick="toggleLimit('${a}',${val})">
       ${tile(i, c, "sm")}<div class="grow"><b>${t}</b><div class="small muted">${d}</div></div><span class="check">${icon("check",16)}</span></button>`).join("")}</div>` + next("Next", true);
-  if (STEP === 5) return bar + `${tile("refrigerator","mint","lg")}<h1 style="margin-top:16px">What's in your kitchen?</h1>
+  if (STEP === 6) return bar + `${tile("refrigerator","mint","lg")}<h1 style="margin-top:16px">What's in your kitchen?</h1>
     <p class="muted">Tap what you have right now. I'll use it for "Cook with what I have".</p>
     <div class="chips">${[...new Set([...STAPLES, ...SETUP.pantry])].map(v => `<button class="chip ${SETUP.pantry.includes(v) ? "have" : ""}" onclick="togglePantry('${esc(v)}')">${SETUP.pantry.includes(v) ? icon("check",16) : icon("plus",16)}${esc(v)}</button>`).join("")}</div>
     <div class="row" style="margin-top:12px"><input type="text" id="cust" placeholder="Something else" onkeydown="if(event.key==='Enter')addCustom('pantry')">
@@ -240,14 +269,38 @@ function setupScreen() {
 }
 function chip3(v, l, i, a, b) {
   const st = SETUP[a].includes(v) ? a : SETUP[b].includes(v) ? b : "";
-  const ic = st === "maybe" ? "circle-help" : st === "never" ? "ban" : st === "like" ? "heart" : st === "avoid" ? "thumbs-down" : i;
-  return `<button class="chip ${st}" onclick="cycle('${esc(v)}','${a}','${b}')">${icon(ic, 18)}${esc(l)}</button>`;
+  const sug = SETUP.suggested.has(v);
+  const ic = sug ? "sparkles" : st === "maybe" ? "circle-help" : st === "never" ? "ban" : st === "like" ? "heart" : st === "avoid" ? "thumbs-down" : i;
+  return `<button class="chip ${st} ${sug ? "sugg" : ""}" onclick="cycle('${esc(v)}','${a}','${b}')"><span class="${sug ? "spark" : ""}" style="display:inline-flex">${icon(ic, 18)}</span>${esc(l)}</button>`;
 }
 function customChips(a, b, known) {
   return [...SETUP[a], ...SETUP[b]].filter(v => !known.find(k => k[0] === v)).map(v => chip3(v, label(v), "carrot", a, b)).join("");
 }
+function consentSwitch() {
+  return `<button class="switch ${aiOn() ? "on" : ""}" onclick="setConsent(${aiOn() ? 0 : 1})">${tile("sparkles","berry","sm")}
+    <div class="grow"><b>Use AI to understand what I type</b><div class="small muted">Off = everything works with buttons only.</div></div><span class="knob"></span></button>`;
+}
+async function setConsent(v) { await api("/api/settings", {key: "ai_consent", value: v ? "1" : "0"}); rerender(); }
+async function understand() {
+  const text = (SETUP.text || "").trim(); if (!text) return;
+  const msgs = await api("/api/nlu/profile", {text});
+  const m = msgs.find(x => x.kind === "nlu"); if (!m) return;
+  const s = m.suggestions; SETUP.nlu = s; SETUP.nluId = m.nlu_id; SETUP.sourceText = text;
+  const addTo = (k, v) => { if (!SETUP[k].includes(v)) SETUP[k].push(v); SETUP.suggested.add(v); SETUP.fromText.add(v); };
+  s.never.forEach(v => { if (!SETUP.never.includes(v)) addTo("maybe", v); });   // unconfirmed until tapped
+  s.maybe.forEach(v => addTo("maybe", v));
+  s.like.forEach(v => addTo("like", v)); s.avoid.forEach(v => addTo("avoid", v));
+  Object.entries(s.limits).forEach(([a, val]) => { SETUP.limits[a] = val; SETUP.fromText.add("limit:" + a); });
+  s.pantry.forEach(v => { if (!SETUP.pantry.includes(v)) SETUP.pantry.push(v); });
+  rerender();
+}
 function cycle(v, a, b) {
   const rm = (k) => SETUP[k] = SETUP[k].filter(x => x !== v);
+  if (SETUP.suggested.has(v)) {  // first tap on a suggestion = confirm it (a suggested "never" waits as "not sure")
+    SETUP.suggested.delete(v);
+    if (a === "never" && SETUP.maybe.includes(v) && SETUP.nlu && SETUP.nlu.never.includes(v)) { rm("maybe"); SETUP.never.push(v); }
+    return rerender();
+  }
   if (SETUP[a].includes(v)) { rm(a); SETUP[b].push(v); } else if (SETUP[b].includes(v)) { rm(b); } else { SETUP[a].push(v); }
   rerender();
 }
@@ -261,7 +314,8 @@ function togglePantry(v) { SETUP.pantry = SETUP.pantry.includes(v) ? SETUP.pantr
 async function nextStep() {
   if (STEP < STEPS) { STEP++; return go("setup"); }
   const first = !S.profile.onboarded;
-  await api("/api/setup", {name: SETUP.name, strict: SETUP.never, unsure: SETUP.maybe, like: SETUP.like, avoid: SETUP.avoid, limits: SETUP.limits, pantry: SETUP.pantry});
+  await api("/api/setup", {name: SETUP.name, strict: SETUP.never, unsure: SETUP.maybe, like: SETUP.like, avoid: SETUP.avoid, limits: SETUP.limits, pantry: SETUP.pantry,
+                           from_text: [...SETUP.fromText], source_text: SETUP.sourceText || null, nlu_id: SETUP.nluId || null});
   go("home");
   if (first || !S.profile.tour_done) setTimeout(startTour, 350);
 }
@@ -306,8 +360,9 @@ function chatScreen() {
     if (m.kind === "done") return `<div class="card done">${tile("party-popper","sun","lg")}<h1 style="font-size:22px">Enjoy your ${esc(m.title)}!</h1>
       <p class="muted small">Rate it under <b>Me</b> once you've cooked it. That helps me get better.</p>
       <button class="btn tomato" onclick="go('home')">Back home</button></div>`;
+    if (m.kind === "typing") return `<div class="bubble typing"><span></span><span></span><span></span></div>`;
     const live = idx === last || (CHAT.slice(idx + 1).every(x => x.role !== "me"));
-    let h = `<div class="bubble ${m.kind}">${esc(m.text)}`;
+    let h = `<div class="bubble ${m.kind}">${m.ai ? `<div><span class="ai">${icon("sparkles",12)} AI · mock</span></div>` : ""}${esc(m.text)}`;
     if (m.options) h += `<div class="opts">${m.options.map(o => `<button class="opt ${/^(no|stop|dislike|continue)/.test(o.value) ? "alt" : ""}" ${live ? "" : "disabled"} onclick="answer('${esc(o.value)}','${esc(o.label)}')">${esc(o.label)}</button>`).join("")}</div>`;
     h += `</div>`;
     if (m.recipes) h += m.recipes.map((r, j) => `<div class="rcard" style="${r.skipped ? "opacity:.45" : ""}"><div class="row">${tile(recipeIcon(r.title), COLORS[j % COLORS.length])}<div class="grow"><b>${esc(r.title)}</b>
@@ -318,8 +373,12 @@ function chatScreen() {
         + (live ? `<button class="btn ghost sm" style="align-self:center" onclick="more()">None of these, show others</button>` : "");
     return h;
   }).join("");
+  const ended = CHAT.some(m => m.kind === "done");
+  const composer = aiOn() && !ended ? `<form class="composer" onsubmit="event.preventDefault();sayText()">
+      <input type="text" id="say" placeholder="or type… e.g. 'half an hour, no fish today'" autocomplete="off">
+      <button class="btn tomato sm" type="submit" aria-label="Send">${icon("arrow-right",18)}</button></form>` : "";
   return `<div class="topbar"><button class="iconbtn" onclick="go('home')" aria-label="Back">${icon("arrow-left")}</button>${tile(title[0], title[1], "sm")}<b>${title[2]}</b></div>
-    <div class="chat">${body || `<div class="bubble">…</div>`}</div>`;
+    <div class="chat">${body || `<div class="bubble">…</div>`}</div>${composer}`;
 }
 async function answer(value, lbl) {
   if (value.startsWith("nav:")) return go(value.slice(4));
@@ -335,6 +394,14 @@ async function feedback(id, title, accept) {
     rerender();
   }
 }
+async function sayText() {
+  const el = $("say"), text = el.value.trim(); if (!text) return;
+  CHAT.push({role: "me", text}, {kind: "typing"}); go("chat"); scrollEnd();
+  const [msgs] = await Promise.all([api("/api/chat/say", {session: SESSION, text}), new Promise(r => setTimeout(r, 650))]);
+  CHAT = CHAT.filter(m => m.kind !== "typing"); push(msgs);
+  setTimeout(() => $("say") && $("say").focus(), 50);
+}
+function scrollEnd() { setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30); }
 async function more() { CHAT.push({role: "me", text: "None of these."}); push(await api("/api/more", {session: SESSION})); }
 
 /* ---------- pantry ---------- */
@@ -366,7 +433,8 @@ function offersScreen() {
 /* ---------- me / profile ---------- */
 function meScreen() {
   const k = S.constraints;
-  const chips = (list, cls, ic) => list.map(c => `<span class="chip ${cls}">${icon(ic(c), 16)}${esc(c.attribute === "ingredient" ? label(c.value) : limitLabel(c))}</span>`).join("");
+  const src = c => c.source === "text" ? " · from your text" : c.source === "chat" ? " · from the chat" : c.origin === "learned" ? " · learned" : " · tapped";
+  const chips = (list, cls, ic) => list.map(c => `<span class="chip ${cls}" title="${esc(src(c).slice(3))}">${icon(ic(c), 16)}${esc(c.attribute === "ingredient" ? label(c.value) : limitLabel(c))}${c.source === "text" || c.source === "chat" ? `<span class="spark" style="display:inline-flex">${icon("sparkles",14)}</span>` : ""}</span>`).join("");
   const never = k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) >= 1);
   const maybe = k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) < 1);
   const lim = k.filter(c => c.operator === "<=");
@@ -380,9 +448,12 @@ function meScreen() {
   <h2>Likes &amp; dislikes</h2><div class="chips">${chips(likes.filter(c => c.operator !== "avoid"), "like", () => "heart")}${chips(likes.filter(c => c.operator === "avoid"), "avoid", () => "thumbs-down") || (likes.length ? "" : `<span class="muted small">Nothing set.</span>`)}</div>
   ${learned.length ? `<h2>Learned from your choices</h2><div class="chips">${learned.map(c => `<span class="chip learned">${icon((c.weight ?? 0) < 0 || c.operator === "avoid" ? "thumbs-down" : "thumbs-up", 16)}${esc(c.value)}</span>`).join("")}</div>
     <p class="small muted" style="margin-top:8px">I picked these up from what you accepted, skipped and rated.</p>` : ""}
-  <div class="stack" style="margin-top:16px"><button class="btn ghost block" onclick="startSetup()">${icon("list-checks",20)} Edit my setup</button></div>
+  <p class="small muted" style="margin-top:8px">${icon("sparkles",13)} = came from what you typed (you confirmed it).</p>
+  <div class="stack" style="margin-top:12px"><button class="btn ghost block" onclick="startSetup()">${icon("list-checks",20)} Edit my setup</button>
+    <button class="btn ghost block" onclick="startSetup();STEP=2;go('setup')">${icon("message-circle",20)} Describe yourself again</button></div>
   <h2>My history</h2><div class="stack">${hist || `<span class="muted small">Nothing chosen yet.</span>`}</div>
   <h2>App</h2><div class="stack">
+    ${consentSwitch()}
     <button class="btn ghost block" onclick="go('home');setTimeout(startTour,300)">${icon("play",20)} Replay the app tour</button>
     <div class="row"><input type="text" id="uid" value="${esc(USER)}"><button class="btn ghost sm" onclick="switchUser()">Switch user</button></div>
     <button class="btn ghost block" style="color:var(--never)" onclick="resetMe()">${icon("trash-2",20)} ${CONFIRM === "reset" ? "Tap again to delete everything" : "Reset my data"}</button></div>
@@ -395,7 +466,7 @@ async function resetMe() { if (CONFIRM !== "reset") { CONFIRM = "reset"; const y
 
 /* ---------- first-time tour ---------- */
 const TOUR = [
-  ["cook", "Start here", "Tell me you want to cook with what you have. I ask one or two short questions, then suggest up to three recipes, each with a reason."],
+  ["cook", "Start here", "Tell me you want to cook with what you have. I ask one or two short questions (tap or type your answer), then suggest up to three recipes, each with a reason."],
   ["new", "Feeling adventurous?", "I suggest dishes you haven't had yet that still match your taste, and I mention when an ingredient is on offer."],
   ["nav-pantry", "Your pantry", "Keep it up to date. The more I know about your kitchen, the better 'Cook with what I have' works."],
   ["nav-offers", "Offers", "This week's deals near you. I'll tell you when something you usually have is cheaper."],

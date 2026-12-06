@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "db"))
 import foodrec_db as db  # noqa: E402
 import demo_data  # noqa: E402
+import nlu_mock as nlu  # noqa: E402  (D-012 mock; swap for an LLM module with the same functions)
 
 DB_PATH = HERE / "foodrec_demo.db"
 SESSIONS: dict[int, dict] = {}  # dialogue state of open sessions (lost on restart; turns are in the DB)
@@ -92,9 +93,10 @@ def load_recipes(c):
 
 
 def constraints(c, user):
-    rows = c.execute("SELECT constraint_id, strength, attribute, operator, value, weight, origin, confidence "
-                     "FROM user_constraints WHERE user_id=? ORDER BY constraint_id", (user,)).fetchall()
-    keys = ["id", "strength", "attribute", "operator", "value", "weight", "origin", "confidence"]
+    rows = c.execute("SELECT k.constraint_id, strength, attribute, operator, value, weight, origin, confidence, "
+                     "s.source FROM user_constraints k LEFT JOIN constraint_source s USING(constraint_id) "
+                     "WHERE user_id=? ORDER BY k.constraint_id", (user,)).fetchall()
+    keys = ["id", "strength", "attribute", "operator", "value", "weight", "origin", "confidence", "source"]
     return [dict(zip(keys, r)) for r in rows]
 
 
@@ -163,6 +165,8 @@ def rank(c, user, state):
     for r in recipes.values():
         if r["id"] in state["shown"]:
             continue
+        if any(term in i for a in state.get("avoid_today", ()) for term in terms(a) for i in r["ings"]):
+            continue  # "not fish today": soft, only for this conversation
         hit = violates_hard(r, cons)
         if hit:
             blocked[hit["id"]] += 1
@@ -229,6 +233,12 @@ def sentence(why):
 # ---------------------------------------------------------------- fixed question script (baseline, D-008)
 def system(c, sid, action, text, attribute=None, **payload):
     db.log_turn(c, sid, "system", action, attribute=attribute, payload=dict(text=text, **payload), action_prob=1.0)
+    st = SESSIONS.get(sid)
+    if st is not None and action != "info":  # what a typed answer would refer to (for the language layer)
+        st["expecting"] = {"ask": attribute, "recommend": "recommend", "restock": "restock",
+                           "relax": "relax_time" if attribute == "time" else "relax_unsure"}.get(action)
+        if action == "restock":
+            st["restock_item"] = payload.get("ingredient")
     return dict(role="system", kind=action, text=text, **payload)
 
 
@@ -325,6 +335,14 @@ def handle_answer(c, user, sid, value):
         return [dict(role="system", kind="info", text=f"Added {ing} to your pantry.")]
     elif value.startswith("norestock:"):
         return [dict(role="system", kind="info", text="OK, not this time.")]
+    elif value.startswith("addnever:"):  # confirmed by the user (requirement 9/10: nothing applies unconfirmed)
+        for item in value.split(":", 1)[1].split("|"):
+            cid = db.add_constraint(c, user, "hard", "ingredient", "exclude", item, origin="stated", confidence=1.0)
+            c.execute("INSERT OR REPLACE INTO constraint_source VALUES (?, 'chat', ?)", (cid, st.get("last_text")))
+        c.commit()
+        out.append(dict(role="system", kind="info", ai=True, text="Done. I'll never suggest that."))
+    elif value == "keep":
+        out.append(dict(role="system", kind="info", ai=True, text="OK, I won't add it."))
     return out + next_system_turn(c, user, sid)
 
 
@@ -344,6 +362,52 @@ def adapt(c, user, recipe_id, delta):
     c.commit()
 
 
+def ai_on(c, user) -> bool:
+    row = c.execute("SELECT value FROM user_settings WHERE user_id=? AND key='ai_consent'", (user,)).fetchone()
+    return bool(row and row[0] == "1")
+
+
+def say(c, user, sid, text):
+    """Typed message -> language layer (mock) -> one of the policy's options. The layer never picks recipes or
+    filters; new strict limits are only added after the user says yes (requirements 9, 10)."""
+    st = SESSIONS[sid]
+    st["last_text"] = text
+    parsed = nlu.parse_turn(text, st.get("expecting"))
+    c.execute("INSERT INTO nlu_log (user_id, context, input_text, output, engine) VALUES (?,?,?,?,?)",
+              (user, f"turn:{st.get('expecting')}", text, json.dumps(parsed), parsed["engine"]))
+    db.log_turn(c, sid, "user", "say", payload=dict(text=text, parsed=parsed))
+    ai = lambda txt, **kw: dict(role="system", kind=kw.pop("kind", "info"), ai=True, text=txt, **kw)  # noqa: E731
+    intent = parsed["intent"]
+    if intent == "medical":
+        return [ai("I can't give medical advice. If you have a medical limit, set it as a strict limit and I'll "
+                   "respect it, for example a maximum of carbs per 100 g. Your doctor or a dietitian can tell you "
+                   "which limits fit you.", options=[dict(label="Open my limits", value="nav:me")])]
+    if intent == "add_never":
+        items = parsed["items"]
+        names = ", ".join(items)
+        return [ai(f"Should I add {names} as a strict never? Then I'll never suggest it.", kind="relax",
+                   options=[dict(label=f"Yes, never {names}", value="addnever:" + "|".join(items)),
+                            dict(label="No, don't add", value="keep")])]
+    if intent == "more":
+        db.log_turn(c, sid, "user", "reject", payload=dict(value="none of these"), reward=0.0)
+        return [ai("Got it: " + parsed["understood"] + ".")] + next_system_turn(c, user, sid)
+    if intent == "avoid_today":
+        st.setdefault("avoid_today", set()).update(parsed["items"])
+        msgs = [ai("Got it: " + parsed["understood"] + ".")]
+        if parsed.get("value") is not None:  # the same message also answered the time question
+            return msgs + handle_answer(c, user, sid, parsed["value"])
+        if st["goal"] and st["max_minutes"] is not None:
+            st["shown"].clear()
+        return msgs + next_system_turn(c, user, sid)
+    if intent == "answer":
+        value = parsed["value"]
+        if st.get("expecting") == "restock" and st.get("restock_item"):
+            value = ("restock:" if value == "yes" else "norestock:") + st["restock_item"]
+        return [ai("Got it: " + parsed["understood"] + ".")] + handle_answer(c, user, sid, value)
+    return [ai("Sorry, I didn't catch that. (This is a mock that only understands a few phrases.) "
+               "You can also tap one of the buttons.")]
+
+
 def profile(c, user):
     row = c.execute("SELECT display_name, onboarded_at, tour_done_at FROM user_profile WHERE user_id=?",
                     (user,)).fetchone()
@@ -353,17 +417,27 @@ def profile(c, user):
 def save_setup(c, user, req):
     """Profile setup wizard: replaces the user's STATED limits and preferences (learned ones are kept)."""
     c.execute("DELETE FROM user_constraints WHERE user_id=? AND origin='stated'", (user,))
+    from_text, src_text = set(req.get("from_text", [])), req.get("source_text")
+
+    def add(v, *args, **kw):
+        cid = db.add_constraint(c, user, *args, **kw)
+        c.execute("INSERT OR REPLACE INTO constraint_source VALUES (?,?,?)",
+                  (cid, "text" if v in from_text else "tapped", src_text if v in from_text else None))
     for v in req.get("strict", []):
-        db.add_constraint(c, user, "hard", "ingredient", "exclude", v, origin="stated", confidence=1.0)
+        add(v, "hard", "ingredient", "exclude", v, origin="stated", confidence=1.0)
     for v in req.get("unsure", []):
-        db.add_constraint(c, user, "hard", "ingredient", "exclude", v, origin="stated", confidence=0.5)
+        add(v, "hard", "ingredient", "exclude", v, origin="stated", confidence=0.5)
     for v in req.get("like", []):
-        db.add_constraint(c, user, "soft", "ingredient", "prefer", v, weight=1.0, origin="stated")
+        add(v, "soft", "ingredient", "prefer", v, weight=1.0, origin="stated")
     for v in req.get("avoid", []):
-        db.add_constraint(c, user, "soft", "ingredient", "avoid", v, weight=1.0, origin="stated")
+        add(v, "soft", "ingredient", "avoid", v, weight=1.0, origin="stated")
     for attr, val in (req.get("limits") or {}).items():
         if val and attr in ("kcal", "carbohydrates", "fat"):
-            db.add_constraint(c, user, "hard", attr, "<=", float(val), origin="stated", confidence=1.0)
+            add("limit:" + attr, "hard", attr, "<=", float(val), origin="stated", confidence=1.0)
+    if req.get("nlu_id"):
+        c.execute("UPDATE nlu_log SET confirmed=? WHERE nlu_id=? AND user_id=?",
+                  (json.dumps({k: req.get(k) for k in ("strict", "unsure", "like", "avoid", "limits", "pantry")}),
+                   int(req["nlu_id"]), user))
     wanted = {i.strip().lower() for i in req.get("pantry", []) if i.strip()}
     have = pantry(c, user)
     for i in have - wanted:
@@ -382,6 +456,7 @@ def state_payload(c, user):
     return dict(
         user=user,
         profile=profile(c, user),
+        settings=dict(c.execute("SELECT key, value FROM user_settings WHERE user_id=?", (user,)).fetchall()),
         restock=[dict(ingredient=i, **offer[i]) for i, n in usual.most_common() if n >= 2 and i in offer
                  and i not in have][:3],
         constraints=[k for k in constraints(c, user) if not (k["origin"] == "learned" and k["strength"] == "soft"
@@ -462,6 +537,26 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/setup":
             save_setup(c, user, req)
             return []
+        if p == "/api/settings":
+            c.execute("INSERT OR REPLACE INTO user_settings VALUES (?,?,?)", (user, str(req["key"]), str(req["value"])))
+            c.commit()
+            return []
+        if p == "/api/nlu/profile":  # D-012 mock: free text -> suggested, unconfirmed profile entries
+            if not ai_on(c, user):
+                return [dict(role="system", kind="info", text="AI understanding is switched off.")]
+            text = str(req.get("text", ""))[:2000]
+            out = nlu.parse_profile(text)
+            cur = c.execute("INSERT INTO nlu_log (user_id, context, input_text, output, engine) VALUES (?,?,?,?,?)",
+                            (user, "profile", text, json.dumps(out), out["engine"]))
+            c.commit()
+            return [dict(role="system", kind="nlu", nlu_id=cur.lastrowid, suggestions=out)]
+        if p == "/api/chat/say":  # D-012 mock: typed message in the conversation
+            sid = int(req["session"])
+            if sid not in SESSIONS:
+                return [dict(role="system", kind="info", text="This conversation has ended. Start a new one.")]
+            if not ai_on(c, user):
+                return [dict(role="system", kind="info", text="AI understanding is switched off. Please use the buttons.")]
+            return say(c, user, sid, str(req.get("text", ""))[:500])
         if p == "/api/tour_done":
             c.execute("INSERT INTO user_profile (user_id, tour_done_at) VALUES (?, datetime('now')) "
                       "ON CONFLICT(user_id) DO UPDATE SET tour_done_at=datetime('now')", (user,))
@@ -505,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             for t in ["dialogue_turns WHERE session_id IN (SELECT session_id FROM dialogue_sessions WHERE user_id=?)",
                       "interactions WHERE user_id=?", "dialogue_sessions WHERE user_id=?",
                       "user_constraints WHERE user_id=?", "pantry WHERE user_id=?", "pantry_log WHERE user_id=?",
-                      "user_profile WHERE user_id=?"]:
+                      "user_profile WHERE user_id=?", "user_settings WHERE user_id=?", "nlu_log WHERE user_id=?"]:
                 c.execute("DELETE FROM " + t, (user,))
             c.commit()
             return []

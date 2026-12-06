@@ -29,8 +29,8 @@ The assistant will...
 | 6 | keep variety over the week | sent | Recently chosen recipes are pushed down |
 | 7 | adapt to the individual user over repeated sessions, starting from what works for most people | proposed | Accepting, skipping and rating adjust learned ingredient preferences |
 | 8 | (optional) use ingredients on offer nearby as a soft signal (UC2 new recipe, UC1 restock) | proposed | Offers tab, restock nudges, offer reasons on cards |
-| 9 | let you describe how you eat, and answer questions, **in your own words**; a language model turns the text into suggested profile entries or answers, which take effect **only after you confirm** | proposed (6 Dec) | not built yet, see below |
-| 10 | never let the language model enforce hard limits or decide whether to ask or recommend; without it (switched off, not allowed, offline) the app works fully with buttons | proposed (6 Dec) | not built yet, see below |
+| 9 | let you describe how you eat, and answer questions, **in your own words**; a language model turns the text into suggested profile entries or answers, which take effect **only after you confirm** | proposed (6 Dec) | built as a mock (keyword matching), see below |
+| 10 | never let the language model enforce hard limits or decide whether to ask or recommend; without it (switched off, not allowed, offline) the app works fully with buttons | proposed (6 Dec) | built as a mock (keyword matching), see below |
 
 ## Interface (v1, proposed)
 - Mobile-first web app; can be added to a phone's home screen.
@@ -40,7 +40,7 @@ The assistant will...
   preferences, history and ratings, edit setup).
 - Conversation screen: one question at a time, recipe cards with reason, accept / skip / show others.
 
-## Limited LLM support (proposed 6 Dec, not built, needs the course's OK)
+## Limited LLM support (proposed 6 Dec; in the app as a mock; a real model needs the course's OK)
 The language model only helps with **language**. Hard limits are still checked by fixed rules, and the decision
 "ask another question or recommend now" stays with the dialogue policy (fixed script now, reinforcement learning later).
 

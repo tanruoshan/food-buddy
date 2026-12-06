@@ -16,8 +16,9 @@ missing context in a short conversation, never breaks your limits, and suggests 
 it learns which of your preferences are strict and which are flexible.
 
 The use cases and requirements are in **[docs/requirements.md](docs/requirements.md)**.
-New (6 Dec, proposed): limited use of a language model so you can describe your eating habits in your own words. See the
-section *Limited LLM support* there; feedback welcome.
+New (6 Dec, proposed): limited use of a language model so you can describe your eating habits in your own words. It is in
+the app as a **mock** (simple keyword matching instead of a real model, labelled "AI · mock"). See *Limited LLM support*
+in the requirements and [app/NLU_CONTRACT.md](app/NLU_CONTRACT.md) for what a real model backend must provide.
 
 ## Try the app
 
@@ -44,12 +45,21 @@ On Windows you may need `py app.py` instead of `python app.py`.
 3. **Something new:** suggestions you haven't had yet; ingredients on offer are mentioned.
 4. Mark something as **"not sure"** in the setup: when it blocks everything, the assistant asks whether it is really strict.
 5. **Me:** rate what you "cooked" and see what the app learned from your choices.
+6. **AI mock** (switch "Use AI to understand what I type" on in setup step 2 or under *Me*):
+   - setup: type e.g. *"I'm lactose intolerant and hate coriander. I love broccoli and spicy food, and I'm trying to eat
+     fewer carbs. I have eggs, rice and onions at home."* → *Understand my text* → confirm the suggestions in the next steps;
+   - conversation: type *"half an hour, no fish today"*, *"show me something else"*, *"I'm allergic to nuts"* (asks before
+     adding), or a health question (you get a fixed reply, no medical advice).
+   The mock only knows a few phrases; that is expected.
+
+![AI mock: free-text setup, suggestions to confirm, typed chat](docs/llm-mock.png)
 
 Your entries are saved in `app/foodrec_demo.db` (created on first start, not in git). Delete it to start fresh, or use
 *Me → Reset my data*.
 
 ## How it is built (short)
 - `app/app.py`: small web server (Python standard library) and the conversation logic.
+- `app/nlu_mock.py`: mock language layer (keyword matching); a real LLM would replace these two functions.
 - `app/index.html`: the whole interface (mobile first). Icons: [Lucide](https://lucide.dev), ISC licence (`app/LICENSE-lucide.txt`).
 - `db/`: SQLite database layer that the app needs to store what you enter. The full database design will be shared later.
 

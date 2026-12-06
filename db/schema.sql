@@ -129,3 +129,27 @@ CREATE TABLE IF NOT EXISTS user_profile (
     onboarded_at  TEXT,                         -- profile setup finished
     tour_done_at  TEXT                          -- first-time app tour finished or skipped
 );
+
+-- Added 6 Dec 2026 (D-012 mock, proposed): settings, provenance of profile entries, and a log of the language layer.
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id     TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    key         TEXT NOT NULL,                  -- e.g. 'ai_consent'
+    value       TEXT,
+    PRIMARY KEY (user_id, key)
+);
+CREATE TABLE IF NOT EXISTS constraint_source (
+    constraint_id INTEGER PRIMARY KEY REFERENCES user_constraints(constraint_id) ON DELETE CASCADE,
+    source      TEXT NOT NULL CHECK (source IN ('tapped','text','chat')),
+    source_text TEXT
+);
+-- Every call of the language layer (mock or LLM): input, output, engine. Becomes the evaluation data for D-012.
+CREATE TABLE IF NOT EXISTS nlu_log (
+    nlu_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     TEXT,
+    context     TEXT NOT NULL,                  -- 'profile' | 'turn:<expecting>'
+    input_text  TEXT NOT NULL,
+    output      TEXT NOT NULL,                  -- JSON
+    engine      TEXT NOT NULL,                  -- 'mock-keywords' | model name
+    confirmed   TEXT,                           -- what the user finally accepted (JSON), filled later
+    ts          TEXT NOT NULL DEFAULT (datetime('now'))
+);
