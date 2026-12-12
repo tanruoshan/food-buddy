@@ -3,12 +3,13 @@
 RecSys26 course project (Prof. Bernd Ludwig, University of Regensburg, winter term 2026/27).
 Ruo Shan Tan and Simon Manzenberger.
 
-> **Status (6 Dec 2026): early demo for feedback.** The interface works end to end, but the assistant behind it is still
-> a fixed question script (our planned baseline). The reinforcement learning policy and the deep learning taste model
-> come later. Recipes and offers in the demo are sample data. Comments and ideas are very welcome: open an issue or
-> message Ruo Shan.
+> **Status (12 Dec 2026): interface v2, ready for a first round of feedback.** No setup needed: start from
+> "What can I make with…?" or "Surprise me!", answer two Yes/No safety questions, and swipe through recipe cards.
+> The assistant behind it is still a fixed question script (our planned baseline); the reinforcement learning policy
+> and the deep learning taste model come later. Recipes, steps and offers are **sample data** until the course's
+> AllRecipes data is plugged in. Comments and ideas are very welcome: open an issue or message Ruo Shan.
 
-![Screens: welcome, setup, home, conversation](docs/screens.png)
+![Screens: home, safety check, recipe card, recipe](docs/screens.png)
 
 ## What it is
 Deciding what to eat depends on taste, what is at hand, time and personal dietary limits. Food buddy gathers the
@@ -40,11 +41,14 @@ On Windows you may need `py app.py` instead of `python app.py`.
 3. Optional: in the browser menu choose **Add to Home Screen**. It then opens full-screen with its own icon, like an app.
 
 ### What to try
-1. Go through the **setup** (about a minute) and the short **tour**.
-2. **Cook with what I have:** answer the time question, look at the suggestions and why they were picked, accept one.
-3. **Something new:** suggestions you haven't had yet; ingredients on offer are mentioned.
-4. Mark something as **"not sure"** in the setup: when it blocks everything, the assistant asks whether it is really strict.
-5. **Me:** rate what you "cooked" and see what the app learned from your choices.
+1. **What can I make with…?** Answer the two safety questions (*No, No* if you eat everything; *Yes* opens the EU's
+   14 allergens, single ingredients and diets), type or tap an ingredient, pick a time.
+2. **Recipe cards:** *Cook this* accepts in one tap and shows the recipe; ♥ (or swipe right) saves it to "Your yums";
+   ✕ (or swipe left) says no, with optional reasons and Undo. Tap a card to 👍 / 👎 / 🚫 single ingredients.
+3. **Surprise me!** Dishes you haven't had yet; ingredients on offer are mentioned.
+4. Open the app again later: Home asks **"How was it?"** with five faces, or *Didn't cook it*.
+5. **Me:** tap an allergy, diet or limit to change it (*Not sure* / *Never*) or remove it; *+ Add* for new ones.
+   The full setup wizard is still there but optional.
 6. **AI mock** (switch "Use AI to understand what I type" on in setup step 2 or under *Me*):
    - setup: type e.g. *"I'm lactose intolerant and hate coriander. I love broccoli and spicy food, and I'm trying to eat
      fewer carbs. I have eggs, rice and onions at home."* → *Understand my text* → confirm the suggestions in the next steps;
@@ -60,7 +64,8 @@ Your entries are saved in `app/foodrec_demo.db` (created on first start, not in 
 ## How it is built (short)
 - `app/app.py`: small web server (Python standard library) and the conversation logic.
 - `app/nlu_mock.py`: mock language layer (keyword matching); a real LLM would replace these two functions.
-- `app/index.html`: the whole interface (mobile first). Icons: [Lucide](https://lucide.dev), ISC licence (`app/LICENSE-lucide.txt`).
+- `app/index.html`: the whole interface (mobile first). A mic button calls a stub, `startVoice()`, as the hook for voice
+  input (Samantha). Icons: [Lucide](https://lucide.dev), ISC licence (`app/LICENSE-lucide.txt`).
 - `db/`: SQLite database layer that the app needs to store what you enter. The full database design will be shared later.
 
 Planned architecture: knowledge-based rules (hard limits) → deep learning taste model trained on the course's

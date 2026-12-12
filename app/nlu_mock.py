@@ -35,15 +35,22 @@ import re
 ENGINE = "mock-keywords"
 
 # words -> canonical keys (keys match GROUPS in app.py or ingredient names in the recipes)
-ALLERGEN_WORDS = {
-    "peanut": "peanut", "peanuts": "peanut",
-    "nut": "tree nuts", "nuts": "tree nuts", "tree nuts": "tree nuts", "almond": "tree nuts", "almonds": "tree nuts",
-    "walnut": "tree nuts", "walnuts": "tree nuts", "hazelnut": "tree nuts", "cashew": "tree nuts",
-    "dairy": "dairy", "lactose": "dairy", "milk": "dairy",
+ALLERGEN_WORDS = {  # keys = the 14 EU allergen groups in app.py (ALLERGENS), plus specific nuts / shellfish
+    "peanut": "peanut", "peanuts": "peanut", "groundnut": "peanut",
+    "nut": "tree nuts", "nuts": "tree nuts", "tree nuts": "tree nuts", "tree nut": "tree nuts",
+    "almond": "almond", "almonds": "almond", "walnut": "walnut", "walnuts": "walnut", "hazelnut": "hazelnut",
+    "hazelnuts": "hazelnut", "cashew": "cashew", "cashews": "cashew", "pistachio": "pistachio", "pistachios": "pistachio",
+    "pecan": "pecan", "pecans": "pecan", "macadamia": "macadamia", "brazil nut": "brazil nut", "brazil nuts": "brazil nut",
+    "dairy": "milk", "lactose": "milk", "milk": "milk", "cow's milk": "milk",
     "gluten": "gluten", "wheat": "gluten", "coeliac": "gluten", "celiac": "gluten",
     "egg": "egg", "eggs": "egg",
-    "fish": "fish", "shellfish": "shellfish", "shrimp": "shellfish", "prawns": "shellfish", "seafood": "shellfish",
-    "soy": "soy", "soya": "soy", "tofu": "soy", "sesame": "sesame",
+    "fish": "fish", "shellfish": "shellfish", "seafood": "shellfish", "crustacean": "crustaceans",
+    "crustaceans": "crustaceans", "shrimp": "shrimp", "prawn": "prawn", "prawns": "prawn", "crab": "crab",
+    "lobster": "lobster", "mollusc": "molluscs", "molluscs": "molluscs", "mussels": "mussel", "oysters": "oyster",
+    "squid": "squid", "clams": "clam",
+    "soy": "soy", "soya": "soy", "tofu": "soy", "sesame": "sesame", "tahini": "sesame",
+    "celery": "celery", "celeriac": "celery", "mustard": "mustard", "lupin": "lupin", "lupine": "lupin",
+    "sulphite": "sulphites", "sulphites": "sulphites", "sulfite": "sulphites", "sulfites": "sulphites",
 }
 DIET_WORDS = {"vegetarian": "vegetarian", "veggie": "vegetarian", "vegan": "vegan", "plant-based": "vegan",
               "no meat": "vegetarian", "don't eat meat": "vegetarian", "dont eat meat": "vegetarian"}
@@ -83,6 +90,8 @@ def _find(words: dict, clause: str) -> list[str]:
             if w in ("nut", "nuts") and re.search(r"pea ?nuts?", clause):
                 continue
             found.append(key)
+            if w in ("nut", "nuts") and "peanut" not in found and "peanut" in words.values():
+                found.append("peanut")  # a plain "nuts" suggests both groups; the user confirms each (re-review 11 Dec)
     return found
 
 
@@ -127,6 +136,43 @@ def parse_profile(text: str) -> dict:
     if out["limits"]: u.append("goals: " + ", ".join(names[k] for k in out["limits"]))
     if out["pantry"]: u.append("in your kitchen: " + ", ".join(out["pantry"]))
     return out
+
+
+_STRIP = (r"i'?m|i am|i have|i've got|got|an?|allergic|allergy|allergies|to|intolerant|intolerance|of|"
+          r"can'?t|cannot|eat|have|no|not|never|anything|with|please|sensitive|really|very|also|sure|maybe|"
+          r"i think|might be|be|bit|the|my|doctor said|celiac disease|coeliac disease")
+
+
+def parse_allergens(text: str, groups: list[str]) -> dict:
+    """Safety check 'anything else?' (D-015, mock). Free text -> SUGGESTED never / not-sure items. Known allergen words
+    map to the EU group or a specific ingredient; any other short noun phrase is kept literally (e.g. 'kiwi').
+    The app shows every item for the user to confirm; nothing becomes a hard limit without a tap."""
+    out = dict(never=[], maybe=[], understood=[], engine=ENGINE)
+    for s in _sentences(text):
+        cue = "never"  # a part without its own cue inherits the previous one ("maybe mustard and celery")
+        for part in re.split(r",|/|\band\b|\bor\b|\bplus\b", s):
+            part = part.strip()
+            if not part:
+                continue
+            cue = "maybe" if re.search(MAYBE_CUES, part) else "never" if re.search(NEVER_CUES, part) else cue
+            found = _find(ALLERGEN_WORDS, part) + _find(DIET_WORDS, part)
+            if not found:  # keep what is left after removing filler words, if it looks like a food name
+                rest = re.sub(r"(?<![a-z])(" + _STRIP + r")(?![a-z])", " ", part)
+                rest = re.sub(r"[^a-z' -]", " ", rest).strip()
+                rest = re.sub(r"\s+", " ", rest)
+                if rest and len(rest.split()) <= 3:
+                    found = [rest[:-1] if rest.endswith("s") and not rest.endswith("ss") and len(rest) > 3 else rest]
+            out[cue] += [f for f in found if f not in out["never"] + out["maybe"]]
+    if out["never"]: out["understood"].append("never (please confirm): " + ", ".join(out["never"]))
+    if out["maybe"]: out["understood"].append("not sure (please confirm): " + ", ".join(out["maybe"]))
+    return out
+
+
+def literal_items(text: str) -> dict:
+    """AI switched off: no interpretation, each comma-separated entry is one ingredient name (still to be confirmed)."""
+    items = [re.sub(r"\s+", " ", x).strip().lower() for x in re.split(r"[,;\n]|\band\b|\bor\b", text.lower())
+             if x.strip()]
+    return dict(never=list(dict.fromkeys(items)), maybe=[], understood=[], engine="literal (AI off)")
 
 
 def _minutes(t: str) -> int | None:

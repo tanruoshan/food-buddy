@@ -99,7 +99,15 @@
   .rcard .why { font-size: 14.5px; margin: 8px 0 12px; }
   .fat { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .fat.low { background: var(--mint); color: var(--mint-d); } .fat.medium { background: var(--sun); color: var(--sun-d); } .fat.high { background: var(--tomato); color: var(--tomato-d); }
-  .done { text-align: center; padding: 22px 10px; }
+  .done { text-align: center; padding: 22px 14px; }
+  .recipe { text-align: left; margin-top: 12px; }
+  .warnbox { display: flex; gap: 8px; align-items: center; background: #FBE3E1; color: var(--never); font-weight: 700; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .recipe h2 { font-size: 16px; margin: 14px 0 6px; }
+  .recipe .ings { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .recipe .ings li { display: flex; align-items: center; gap: 8px; }
+  .recipe .ings li.have svg { color: #3E7D63; }
+  .recipe .steps { padding-left: 22px; margin: 0; display: grid; gap: 8px; line-height: 1.45; }
+  button.item.linkitem { width: 100%; text-align: left; border: 0; background: inherit; font: inherit; color: inherit; cursor: pointer; }
   .done .tile { margin: 0 auto 12px; }
   /* bottom nav */
   nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; background: #fff; display: flex; justify-content: space-around; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); z-index: 10; }
@@ -136,6 +144,47 @@
   #spot { position: fixed; border-radius: 22px; box-shadow: 0 0 0 9999px rgba(43,33,24,.62); transition: all .25s ease; pointer-events: none; }
   #tip { position: fixed; left: 50%; transform: translateX(-50%); width: min(400px, calc(100% - 32px)); background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
   #tip .steps { font-size: 12px; color: var(--muted); font-weight: 700; }
+  /* swipe deck (D-013/D-014) */
+  .tile.xl { width: 92px; height: 92px; border-radius: 30px; } .tile.xl .ic { width: 44px; height: 44px; }
+  .action.big { padding: 22px 18px; } .action.big b { font-size: 20px; }
+  .deck { position: relative; align-self: stretch; height: 400px; margin-top: 4px; touch-action: pan-y; }
+  .scard { position: absolute; inset: 0; background: #fff; border-radius: 26px; box-shadow: 0 8px 24px rgba(120,80,40,.13); padding: 22px 20px; overflow: auto; cursor: grab; user-select: none; touch-action: pan-y; }
+  .scard.behind { transform: scale(.95) translateY(12px); opacity: .7; box-shadow: 0 4px 12px rgba(120,80,40,.08); cursor: default; }
+  .scard .front { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 18px; }
+  .scard .why { font-size: 15px; margin: 14px 0 12px; }
+  .stamp { position: absolute; top: 22px; font-weight: 900; font-size: 26px; letter-spacing: .06em; padding: 2px 12px; border-radius: 10px; border: 4px solid; opacity: 0; pointer-events: none; z-index: 2; }
+  .stamp.yum { left: 18px; color: var(--mint-d); transform: rotate(-12deg); } .stamp.nope { right: 18px; color: var(--never); transform: rotate(12deg); }
+  .irow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .confirmrow { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
+  .thumb { background: #F3EEE7; border-radius: 12px; padding: 6px 10px; font-size: 16px; opacity: .55; }
+  .thumb.on { opacity: 1; } .thumb.on.up { background: var(--mint); } .thumb.on.down { background: var(--sun); }
+  .match { position: absolute; inset: 0; z-index: 3; background: rgba(255,255,255,.96); border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; animation: pop .25s ease; }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+  .deckbtns { display: flex; justify-content: center; gap: 22px; margin-top: 14px; }
+  .round { width: 64px; height: 64px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(120,80,40,.14); }
+  .round.nope { color: var(--never); } .round.yum { color: var(--mint-d); } .round.info { width: 50px; height: 50px; align-self: center; color: var(--muted); }
+  .nopestrip { align-self: stretch; background: #FBF3E8; border-radius: 18px; padding: 12px 14px; animation: pop .2s ease; }
+  .yums { align-self: stretch; margin-top: 10px; } .yums .item + .item { margin-top: 8px; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(43,33,24,.35); z-index: 30; }
+  .sheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 440px; background: var(--cream); border-radius: 24px 24px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); z-index: 31; animation: up .2s ease; }
+  @keyframes up { from { transform: translate(-50%, 40%); } to { transform: translate(-50%, 0); } }
+  .grab { width: 40px; height: 5px; border-radius: 5px; background: var(--line); margin: 0 auto 12px; }
+  .faces { display: flex; justify-content: space-between; margin: 12px 0 4px; }
+  .faces button { background: #F8F3EC; border-radius: 16px; padding: 8px 4px; width: 18.5%; display: flex; flex-direction: column; align-items: center; }
+  .faces span { font-size: 26px; line-height: 1.1; } .faces small { font-size: 11px; color: var(--muted); font-weight: 650; }
+  .rate-card { margin-top: 12px; box-shadow: inset 4px 0 0 #E8CF95, 0 2px 10px rgba(120,80,40,.06); }
+  .mic { color: var(--muted); }
+  #toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .2s; z-index: 60; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+  .sect { font-weight: 750; font-size: 14px; margin: 14px 0 8px; }
+  .covers { font-size: 12.5px; color: var(--muted); background: #FBF3E8; border-radius: 12px; padding: 8px 10px; margin-top: 10px; }
+  .covers div { margin-top: 3px; }
+  .bubble.wide { max-width: 100%; align-self: stretch; }
+  .yn { text-align: center; padding: 6px 0 2px; } .yn .steps { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .ynbtns { display: flex; gap: 12px; margin-top: 16px; } .ynbtns .btn { flex: 1; }
+  .editrow { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(120,80,40,.06); }
+  .chip.sel { box-shadow: 0 0 0 2px var(--ink) inset; } .chip.addchip { border-style: dashed; color: var(--muted); }
+  .addpanel { margin-top: 10px; background: #FBF3E8; border-radius: 14px; padding: 10px; }
 </style>
 </head>
 <body>
@@ -148,6 +197,7 @@
     <button data-tab="me" data-tour="nav-me" onclick="go('me')"></button>
   </nav>
 </div>
+<div id="toast"></div>
 <div id="tour"><div id="spot"></div><div id="tip"></div></div>
 
 <script>
@@ -159,26 +209,31 @@ const tile = (n, color, cls = "") => `<span class="tile ${cls} bg-${color}">${ic
 const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 let USER = store.get("foodbuddy_user") || "u_demo";
+const APP_OPENED = new Date().toISOString().replace("T", " ").slice(0, 19);   // UTC, same format as SQLite datetime('now')
 let S = null, SESSION = null, CHAT = [], GOAL = null, SETUP = null, STEP = 0, CONFIRM = null;
 
 async function api(path, body = {}) {
   const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user: USER, ...body})});
   const d = await r.json(); S = d.state; return d.messages || [];
 }
-async function loadState() { S = await (await fetch("/api/state?user=" + encodeURIComponent(USER))).json(); }
+async function loadState() {
+  S = await (await fetch("/api/state?user=" + encodeURIComponent(USER))).json();
+  if (S.safety_options) NEVER.splice(0, NEVER.length, ...S.safety_options.map(o => [o.value, o.label, o.icon]));  // one list for wizard + safety check
+  if (S.staples) STAPLES = S.staples;
+}
 
 /* ---------- knowledge shown on the setup screens (demo) ---------- */
-const NEVER = [["peanut","Peanuts","nut"],["tree nuts","Tree nuts","nut"],["dairy","Milk & dairy","milk"],["egg","Eggs","egg"],
+let NEVER = [["peanut","Peanuts","nut"],["tree nuts","Tree nuts","nut"],["dairy","Milk & dairy","milk"],["egg","Eggs","egg"],
   ["gluten","Gluten","wheat"],["fish","Fish","fish"],["shellfish","Shellfish","shell"],["soy","Soy","bean"],["sesame","Sesame","sprout"],
   ["vegetarian","Vegetarian","salad"],["vegan","Vegan","vegan"]];
 const TASTES = [["broccoli","Broccoli","leaf"],["tomato","Tomatoes","cherry"],["cheese","Cheese","pizza"],["chicken","Chicken","drumstick"],
   ["salmon","Salmon","fish"],["mushroom","Mushrooms","sprout"],["lentil","Lentils","bean"],["egg","Eggs","egg"],["pasta","Pasta","utensils"],
-  ["rice","Rice","wheat"],["spinach","Spinach","leaf"],["pepper","Bell pepper","apple"],["onion","Onion","citrus"],["garlic","Garlic","sprout"],
+  ["rice","Rice","wheat"],["spinach","Spinach","leaf"],["bell pepper","Bell pepper","apple"],["onion","Onion","citrus"],["garlic","Garlic","sprout"],
   ["coconut","Coconut","cherry"],["chili","Chili","flame"]];
 const LIMITS = [["kcal",150,"Lighter dishes","at most 150 kcal per 100 g","scale","sky"],
   ["carbohydrates",15,"Lower carb","at most 15 g carbs per 100 g","wheat","sun"],
   ["fat",10,"Lower fat","at most 10 g fat per 100 g (FSA: below 'high')","gauge","pink"]];
-const STAPLES = ["eggs","onion","garlic","pasta","rice","canned tomatoes","milk","butter","cheddar cheese","potatoes","olive oil","flour","broccoli","bell pepper"];
+let STAPLES = [];  // filled from the server (one list for wizard, Pantry and the chat)
 const label = v => (NEVER.find(x => x[0] === v) || TASTES.find(x => x[0] === v) || [v, v[0].toUpperCase() + v.slice(1)])[1];
 const iconFor = v => (NEVER.find(x => x[0] === v) || TASTES.find(x => x[0] === v) || [0,0,"carrot"])[2];
 function recipeIcon(t) {
@@ -194,15 +249,58 @@ const COLORS = ["tomato","mint","berry","sun","pink","sky"];
 const TABS = {home: ["house","Home"], pantry: ["refrigerator","Pantry"], offers: ["tag","Offers"], me: ["user-round","Me"]};
 document.querySelectorAll("nav button").forEach(b => { const [i, l] = TABS[b.dataset.tab]; b.innerHTML = icon(i, 22) + l; });
 let SCREEN = "home";
+/* Phone/browser back (reviews 11 + 12 Dec): Home is the root. Any other screen sits one entry above it, so back
+   always returns Home and a second back leaves the app; in-app "Home" buttons pop that entry instead of adding one. */
+let NAV_POP = false;
+window.addEventListener("popstate", e => {
+  $("tour").classList.remove("show");
+  const st = e.state || {};
+  let s = st.screen || "home";
+  if (st.user !== USER || (s === "recipe" && !RECIPE) || (s === "chat" && !CHAT.length)) s = "home";   // stale entry
+  NAV_POP = true; go(s);
+});
 function go(screen) {
+  if (SCREEN === "chat" && screen !== "chat" && NOPE) settleNope();   // leaving with an open Nope still settles it
+  const st = history.state || {};
+  if (NAV_POP) { NAV_POP = false; if (st.user !== USER || st.screen !== screen) history.replaceState({screen, user: USER}, ""); }
+  else if (screen === "home" && st.screen && st.screen !== "home" && st.above && st.user === USER) { history.back(); return; }
+  else if (screen !== "home" && st.screen === "home" && st.user === USER) history.pushState({screen, user: USER, above: true}, "");
+  else if (st.screen !== screen || st.user !== USER) history.replaceState({screen, user: USER, above: !!st.above && screen !== "home"}, "");
   SCREEN = screen; CONFIRM = null;
   const flow = ["welcome","setup","chat"].includes(screen);
   $("nav").classList.toggle("hide", flow); $("view").classList.toggle("flow", flow);
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === screen));
-  $("view").innerHTML = ({welcome, setup: setupScreen, home, chat: chatScreen, pantry: pantryScreen, offers: offersScreen, me: meScreen})[screen]();
+  $("view").innerHTML = ({welcome, setup: setupScreen, home, chat: chatScreen, pantry: pantryScreen, offers: offersScreen, me: meScreen, recipe: recipeScreen})[screen]();
   window.scrollTo(0, 0);
+  if (screen === "chat") setTimeout(attachSwipe, 0);
 }
 function rerender() { const y = window.scrollY; go(SCREEN); window.scrollTo(0, y); }
+
+/* ---------- the recipe itself: shown after "Cook this" and from Recently chosen (RS 11 Dec: "the recipe didn't show") */
+async function getRecipe(id) { return await (await fetch(`/api/recipe?user=${encodeURIComponent(USER)}&id=${encodeURIComponent(id)}`)).json(); }
+function recipeView(d) {
+  if (!d) return `<div class="small muted">Loading the recipe…</div>`;
+  if (d.error) return `<div class="small muted">Sorry, I couldn't load this recipe.</div>`;
+  const need = d.ingredients.filter(i => !i.have).length;
+  return `<div class="recipe">
+    ${d.conflict ? `<div class="warnbox">${icon("ban",16)} Clashes with "${esc(d.conflict)}" on your never list. Don't cook this as it is.</div>` : ""}
+    <div class="small muted">${d.minutes ? `${icon("clock",13)} ${d.minutes} min · ` : ""}${d.ingredients.length} ingredients${need ? ` · ${need} to get` : " · you have everything"}</div>
+    <h2>What you need</h2>
+    <ul class="ings">${d.ingredients.map(i => `<li class="${i.have ? "have" : ""}">${i.have ? icon("check",14) : icon("shopping-basket",14)} ${esc(i.name)}${i.have ? "" : ` <span class="small muted">to get</span>`}</li>`).join("")}</ul>
+    <div class="small muted" style="margin-top:6px">Kitchen basics assumed: ${d.basics.join(", ")}.</div>
+    <h2>How to make it</h2>
+    ${d.steps.length ? `<ol class="steps">${d.steps.map(t => `<li>${esc(t)}</li>`).join("")}</ol>`
+      : `<div class="small muted">${d.step_count ? `${d.step_count} steps. ` : ""}${d.url ? "The full method is on the original page." : "No steps stored for this recipe yet."}</div>`}
+    ${d.url ? `<a class="btn ghost sm" style="margin-top:10px;display:inline-flex" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Open full recipe ↗</a>` : ""}
+    ${d.demo ? `<div class="small muted" style="margin-top:8px">Demo recipe: steps are placeholders until the real recipe data is loaded.</div>` : ""}
+  </div>`;
+}
+let RECIPE = null;   // {id, detail} for the recipe screen opened from Home
+async function openRecipe(id, title) { RECIPE = {id, title, detail: null}; go("recipe"); RECIPE.detail = await getRecipe(id); if (SCREEN === "recipe") rerender(); }
+function recipeScreen() {
+  return `<button class="link" onclick="go('home')">${icon("arrow-left",16)} Home</button>
+    <h1 style="margin-top:6px">${esc(RECIPE ? RECIPE.title : "")}</h1>${recipeView(RECIPE && RECIPE.detail)}`;
+}
 
 /* ---------- welcome + setup wizard ---------- */
 function welcome() {
@@ -211,7 +309,7 @@ function welcome() {
   <p class="muted">I help you decide what to eat, with what you have and what you like, and I never suggest anything you can't eat.</p>
   <div class="stack" style="margin:22px 0">
     <div class="row">${tile("cooking-pot","tomato","sm")}<div>Recipes from what's in your kitchen</div></div>
-    <div class="row">${tile("sparkles","berry","sm")}<div>Something new that still fits your taste</div></div>
+    <div class="row">${tile("sparkles","berry","sm")}<div>Surprise me: something new that still fits your taste</div></div>
     <div class="row">${tile("tag","mint","sm")}<div>A nudge when your usual groceries are on offer</div></div>
   </div>
   <div class="footer-actions"><button class="btn tomato block" onclick="startSetup()">Let's set you up ${icon("arrow-right",20)}</button>
@@ -225,13 +323,13 @@ function startSetup() {
     like: k.filter(c => c.origin === "stated" && c.operator === "prefer").map(c => c.value),
     avoid: k.filter(c => c.origin === "stated" && c.operator === "avoid").map(c => c.value),
     limits: Object.fromEntries(k.filter(c => c.operator === "<=").map(c => [c.attribute, Number(c.value)])),
-    pantry: [...S.pantry], text: "", suggested: new Set(), fromText: new Set(), nlu: null};
+    pantry: [...S.pantry], text: "", suggested: new Set(), fromText: new Set(k.filter(c => c.origin === "stated" && c.source === "text").map(c => c.value)), nlu: null};
   STEP = 1; go("setup");
 }
 const STEPS = 6;
 const aiOn = () => S.settings && S.settings.ai_consent === "1";
 function setupScreen() {
-  const back = `<button class="iconbtn" onclick="${STEP === 1 ? "go(S.profile.onboarded ? 'me' : 'welcome')" : "STEP--;go('setup')"}" aria-label="Back">${icon("arrow-left")}</button>`;
+  const back = `<button class="iconbtn" onclick="${STEP === 1 ? "go(S.profile.onboarded ? 'me' : 'welcome')" : "STEP--;if(STEP===2&&!aiOn())STEP--;go('setup')"}" aria-label="Back">${icon("arrow-left")}</button>`;
   const bar = `<div class="topbar">${back}<div class="progress">${[...Array(STEPS)].map((_, i) => `<i class="${i < STEP ? "on" : ""}"></i>`).join("")}</div></div>`;
   const next = (txt = "Next", skip = false) => `<div class="footer-actions"><button class="btn tomato block" onclick="nextStep()">${txt} ${icon("arrow-right",20)}</button>
     ${skip ? `<div style="text-align:center"><button class="link" onclick="nextStep()">Skip for now</button></div>` : ""}</div>`;
@@ -261,7 +359,7 @@ function setupScreen() {
     <div class="stack">${LIMITS.map(([a, val, t, d, i, c]) => `<button class="toggle-card ${SETUP.limits[a] ? "on" : ""}" onclick="toggleLimit('${a}',${val})">
       ${tile(i, c, "sm")}<div class="grow"><b>${t}</b><div class="small muted">${d}</div></div><span class="check">${icon("check",16)}</span></button>`).join("")}</div>` + next("Next", true);
   if (STEP === 6) return bar + `${tile("refrigerator","mint","lg")}<h1 style="margin-top:16px">What's in your kitchen?</h1>
-    <p class="muted">Tap what you have right now. I'll use it for "Cook with what I have".</p>
+    <p class="muted">Tap what you have right now. I'll use it for "What can I make with…?".</p>
     <div class="chips">${[...new Set([...STAPLES, ...SETUP.pantry])].map(v => `<button class="chip ${SETUP.pantry.includes(v) ? "have" : ""}" onclick="togglePantry('${esc(v)}')">${SETUP.pantry.includes(v) ? icon("check",16) : icon("plus",16)}${esc(v)}</button>`).join("")}</div>
     <div class="row" style="margin-top:12px"><input type="text" id="cust" placeholder="Something else" onkeydown="if(event.key==='Enter')addCustom('pantry')">
     <button class="iconbtn" onclick="addCustom('pantry')" aria-label="Add">${icon("plus")}</button></div>` + next("Finish setup");
@@ -312,87 +410,325 @@ function addCustom(kind) {
 function toggleLimit(a, val) { SETUP.limits[a] = SETUP.limits[a] ? null : val; rerender(); }
 function togglePantry(v) { SETUP.pantry = SETUP.pantry.includes(v) ? SETUP.pantry.filter(x => x !== v) : [...SETUP.pantry, v]; rerender(); }
 async function nextStep() {
-  if (STEP < STEPS) { STEP++; return go("setup"); }
+  if (STEP < STEPS) { STEP++; if (STEP === 2 && !aiOn()) STEP++; return go("setup"); }  // no text step when AI is off
   const first = !S.profile.onboarded;
   await api("/api/setup", {name: SETUP.name, strict: SETUP.never, unsure: SETUP.maybe, like: SETUP.like, avoid: SETUP.avoid, limits: SETUP.limits, pantry: SETUP.pantry,
                            from_text: [...SETUP.fromText], source_text: SETUP.sourceText || null, nlu_id: SETUP.nluId || null});
   go("home");
-  if (first || !S.profile.tour_done) setTimeout(startTour, 350);
+  // no automatic tour after the wizard (UX review 11 Dec); it stays available under Me
 }
 
 /* ---------- home ---------- */
 function home() {
   const name = S.profile.name ? `, ${esc(S.profile.name)}` : "";
+  const ask = (S.to_rate || []).filter(t => (t.accepted_at || "") < APP_OPENED)[0];   // only on a later visit (re-review 11 Dec)
+  const howWas = ask ? `<div class="card rate-card"><div class="row">${tile(recipeIcon(ask.title), "sun", "sm")}<div class="grow"><b>How was the ${esc(ask.title)}?</b>
+      <div class="small muted">One tap. It helps me learn your taste.</div></div></div>
+      <div class="faces">${FACES.map((f, i) => `<button onclick="rateFace('${esc(ask.id)}',${i + 1})" aria-label="${f[1]}"><span>${f[0]}</span><small>${f[1]}</small></button>`).join("")}</div>
+      <div style="text-align:center"><button class="link" onclick="notCooked('${esc(ask.id)}','${esc(ask.accepted_at)}')">Didn't cook it</button></div></div>` : "";
   const restock = (S.restock || []).map(r => `<div class="item">${tile("shopping-basket","mint","sm")}<div class="grow"><b>${esc(r.ingredient)}</b> is on offer
       <div class="small muted">${esc(r.product)} · ${esc(r.store)} · €${r.price.toFixed(2)}. You usually have it.</div></div>
       <button class="btn mint sm" onclick="restock('${esc(r.ingredient)}')">Add</button></div>`).join("");
-  const recent = S.history.slice(0, 3).map(h => `<div class="item">${tile(recipeIcon(h.title), "sun", "sm")}<div class="grow">${esc(h.title)}</div>
-      ${h.type === "cooked" ? `<span class="small" style="color:#C9A042">${"★".repeat(h.rating)}</span>` : `<button class="btn ghost sm" onclick="go('me')">Rate</button>`}</div>`).join("");
-  return `<div class="row" style="justify-content:space-between"><div><div class="muted small">${greeting()}</div><h1>Hi${name}!</h1></div>${tile("chef-hat","tomato")}</div>
-  <p class="muted">What would help right now?</p>
-  <div class="stack">
-    <button class="action bg-tomato" data-tour="cook" onclick="startChat('at_hand')">${tile("cooking-pot","tomato")}<div><b>Cook with what I have</b><span>Uses your pantry</span></div></button>
-    <button class="action bg-berry" data-tour="new" onclick="startChat('new')">${tile("sparkles","berry")}<div><b>Something new</b><span>New for you, still your taste</span></div></button>
+  const recent = S.history.slice(0, 3).map(h => `<button class="item linkitem" onclick="openRecipe('${esc(h.id)}','${esc(h.title).replace(/'/g, "\\'")}')">${tile(recipeIcon(h.title), "sun", "sm")}<div class="grow">${esc(h.title)}<div class="small muted">See recipe</div></div>
+      ${h.type === "cooked" ? `<span class="small" style="color:#C9A042">${"★".repeat(h.rating)}</span>` : ""}${icon("chevron-right",16)}</button>`).join("");
+  return `<div class="row" style="justify-content:space-between"><div><div class="muted small">${greeting()}</div><h1>Hi${name}! Hungry?</h1></div>${tile("chef-hat","tomato")}</div>
+  ${howWas}
+  <div class="stack" style="margin-top:14px">
+    <button class="action big bg-tomato" data-tour="cook" onclick="startChat('at_hand')">${tile("refrigerator","tomato","lg")}<div><b>What can I make with…?</b><span>Tell me what you've got</span></div></button>
+    <button class="action big bg-berry" data-tour="new" onclick="startChat('new')">${tile("sparkles","berry","lg")}<div><b>Surprise me!</b><span>Something new, still your taste</span></div></button>
     <div class="action disabled">${tile("coffee","coffee")}<div class="grow"><b>Eating out in Regensburg</b><span>Cafés &amp; restaurants</span></div><span class="pill">later</span></div>
   </div>
   ${restock ? `<h2>On offer this week</h2><div class="stack">${restock}</div>` : ""}
   ${recent ? `<h2>Recently chosen</h2><div class="stack">${recent}</div>` : ""}
+  ${!S.profile.onboarded ? `<p class="small muted" style="margin-top:18px">${icon("info",14)} No setup needed. I'll ask once about allergies before my first suggestion. Want to tell me more? <button class="link" style="padding:0" onclick="startSetup()">Full setup</button></p>` : ""}
   ${S.demo_data ? `<div class="note">${icon("info",16)} Demo: ${S.n_recipes} sample recipes and invented offers until the lab data is loaded. Everything you enter is saved in the database.</div>` : ""}`;
+}
+const FACES = [["😖","Yuck"],["🙁","Meh"],["😐","OK"],["🙂","Good"],["😍","Loved it"]];  // = rating 1..5 (lab scale)
+async function rateFace(id, n) { await api("/api/rate", {recipe_id: id, rating: n}); toast(n >= 4 ? "Yay! Noted." : "Thanks, noted."); rerender(); }
+async function notCooked(id, ts) {  // stored in cook_outcomes (D-016); no rating, no taste penalty
+  await api("/api/not_cooked", {recipe_id: id, accepted_at: ts}); rerender();
 }
 function greeting() { const h = new Date().getHours(); return h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 async function restock(i) { await api("/api/pantry", {ingredient: i}); rerender(); }
 
+/* ---------- small helpers: toast + voice hook ---------- */
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 1800); }
+/* VOICE HOOK (for Samantha): replace startVoice with real speech-to-text (e.g. the Web Speech API or a server STT call).
+   Contract: put the recognised text into the input with id `inputId`, then call `onDone(text)`. The text then goes through
+   exactly the same path as typed text (ingredient list here, /api/chat/say in the chat), so nothing changes in the backend.
+   Log nothing extra here; the typed-text paths already log (pantry_log / nlu_log). */
+const VOICE = {available: false};
+function startVoice(inputId, onDone) {
+  if (!VOICE.available) return toast("Voice input is coming soon 🎙️");
+}
+const micBtn = (inputId, onDone) => `<button class="iconbtn mic" type="button" onclick="startVoice('${inputId}', ${onDone})" aria-label="Speak">${MIC}</button>`;
+const MIC = `<svg class="ic" width="20" height="20" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/></svg>`;
+
 /* ---------- conversation ---------- */
 async function startChat(goal) {
-  GOAL = goal; CHAT = []; SESSION = null;
+  GOAL = goal; CHAT = []; SESSION = null; PICK = null; NOPE = null;
   go("chat");
   push(await api("/api/chat/start", {goal}));
 }
 function push(msgs) {
   for (const m of msgs) { if (m.kind === "session") SESSION = m.session; else CHAT.push(m); }
-  go("chat"); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+  if (SCREEN === "chat") { go("chat"); scrollEnd(); }   // a late reply must not pull the user back into the chat
 }
+let PICK = null;   // tile/chip selection of the open question ("never" safety check, "have" ingredients)
 function chatScreen() {
-  const title = GOAL === "new" ? ["sparkles","berry","Something new"] : ["cooking-pot","tomato","Cook with what I have"];
+  const title = GOAL === "new" ? ["sparkles","berry","Surprise me!"] : ["refrigerator","tomato","What can I make with…?"];
   const last = CHAT.length - 1;
   const body = CHAT.map((m, idx) => {
     if (m.role === "me") return `<div class="bubble me">${esc(m.text)}</div>`;
-    if (m.kind === "done") return `<div class="card done">${tile("party-popper","sun","lg")}<h1 style="font-size:22px">Enjoy your ${esc(m.title)}!</h1>
-      <p class="muted small">Rate it under <b>Me</b> once you've cooked it. That helps me get better.</p>
+    if (m.kind === "done") return `<div class="card done"><div class="row" style="justify-content:center;gap:10px">${tile("chef-hat","sun","sm")}<h1 style="font-size:22px;margin:0">Let's cook ${esc(m.title)}!</h1></div>
+      ${recipeView(m.detail)}
+      <p class="muted small" style="margin-top:14px">Enjoy! Next time you open the app I'll ask how it was.</p>
       <button class="btn tomato" onclick="go('home')">Back home</button></div>`;
     if (m.kind === "typing") return `<div class="bubble typing"><span></span><span></span><span></span></div>`;
     const live = idx === last || (CHAT.slice(idx + 1).every(x => x.role !== "me"));
-    let h = `<div class="bubble ${m.kind}">${m.ai ? `<div><span class="ai">${icon("sparkles",12)} AI · mock</span></div>` : ""}${esc(m.text)}`;
-    if (m.options) h += `<div class="opts">${m.options.map(o => `<button class="opt ${/^(no|stop|dislike|continue)/.test(o.value) ? "alt" : ""}" ${live ? "" : "disabled"} onclick="answer('${esc(o.value)}','${esc(o.label)}')">${esc(o.label)}</button>`).join("")}</div>`;
+    let h = `<div class="bubble ${m.kind} ${m.kind === "ask" && ["never","have"].includes(m.attribute) && live ? "wide" : ""}">${m.ai ? `<div><span class="ai">${icon("sparkles",12)} AI · mock</span></div>` : ""}${esc(m.text)}`;
+    if (m.options && m.kind === "ask" && m.attribute === "never") h += live ? safetyPicker(m) : "";
+    else if (m.options && m.kind === "ask" && m.attribute === "have") h += live ? havePicker(m) : "";
+    else if (m.options) h += `<div class="opts">${m.options.map(o => `<button class="opt ${/^(no|stop|dislike|continue)/.test(o.value) ? "alt" : ""}" ${live ? "" : "disabled"} onclick="answer('${esc(o.value)}','${esc(o.label)}')">${m.attribute === "time" ? timeIcon(o.value) : ""}${esc(o.label)}</button>`).join("")}</div>`;
     h += `</div>`;
-    if (m.recipes) h += m.recipes.map((r, j) => `<div class="rcard" style="${r.skipped ? "opacity:.45" : ""}"><div class="row">${tile(recipeIcon(r.title), COLORS[j % COLORS.length])}<div class="grow"><b>${esc(r.title)}</b>
-        <div class="meta">${r.minutes ? icon("clock",13) + " " + r.minutes + " min" : ""}${r.kcal != null ? " · " + r.kcal + " kcal/100 g" : ""} ${r.fat ? `<span class="fat ${r.fat}">fat ${r.fat}</span>` : ""}</div></div></div>
-        <div class="why">${esc(r.why)}</div>
-        ${r.skipped ? `<div class="small muted">${icon("thumbs-down",14)} Skipped</div>` : live ? `<div class="row"><button class="btn tomato sm grow" onclick="feedback('${esc(r.id)}','${esc(r.title)}',true)">${icon("check",18)} I'll cook this</button>
-        <button class="btn ghost sm" onclick="feedback('${esc(r.id)}','${esc(r.title)}',false)">Not this</button></div>` : ""}</div>`).join("")
-        + (live ? `<button class="btn ghost sm" style="align-self:center" onclick="more()">None of these, show others</button>` : "");
+    if (m.ended && !CHAT.slice(idx + 1).some(x => x.kind === "done")) h += yumList() + `<div class="opts"><button class="opt" onclick="startChat(GOAL)">${icon("rotate-ccw",16)} Start over</button><button class="opt alt" onclick="go('home')">Back home</button></div>`;
+    if (m.recipes) h += deck(m, !CHAT.slice(idx + 1).some(x => x.recipes || x.kind === "done" || x.ended));
     return h;
   }).join("");
   const ended = CHAT.some(m => m.kind === "done");
   const composer = aiOn() && !ended ? `<form class="composer" onsubmit="event.preventDefault();sayText()">
       <input type="text" id="say" placeholder="or type… e.g. 'half an hour, no fish today'" autocomplete="off">
-      <button class="btn tomato sm" type="submit" aria-label="Send">${icon("arrow-right",18)}</button></form>` : "";
+      ${micBtn("say", "sayText")}<button class="btn tomato sm" type="submit" aria-label="Send">${icon("arrow-right",18)}</button></form>` : "";
   return `<div class="topbar"><button class="iconbtn" onclick="go('home')" aria-label="Back">${icon("arrow-left")}</button>${tile(title[0], title[1], "sm")}<b>${title[2]}</b></div>
     <div class="chat">${body || `<div class="bubble">…</div>`}</div>${composer}`;
+}
+const timeIcon = v => v === "15" ? "⚡ " : v === "0" ? "🐌 " : "";
+
+/* safety check: explicit taps only (red line: never by swiping). Tap once = never, twice = not sure.
+   Allergen groups = the EU's 14 declarable allergens (Reg. (EU) 1169/2011, Annex II); diets kept separate (D-015). */
+function safetyPicker(m) {
+  /* Two Yes/No questions first (11 Dec, RS): most people have no restriction and answer No, No without seeing any list.
+     The allergen and diet lists open only after a Yes (progressive disclosure). */
+  if (!PICK || PICK.kind !== "never") PICK = {kind: "never", step: "q_allergy", allergy: null, diet: null, never: [], maybe: [], open: false, text: "", sugg: null, nluId: null, fromText: []};
+  const st = v => PICK.never.includes(v) ? "never" : PICK.maybe.includes(v) ? "maybe" : "";
+  const chipS = (v, l, ic, diet) => `<button class="chip ${st(v)}" onclick="tapSafety('${esc(v)}',${diet ? 1 : 0})">${icon(st(v) === "maybe" ? "circle-help" : st(v) ? "ban" : ic, 16)}${esc(l)}</button>`;
+  const al = m.options.filter(o => o.group === "allergen"), di = m.options.filter(o => o.group === "diet");
+  const yn = (q, sub, no, yes, n) => `<div class="yn"><div class="steps">${n} of 2</div><h1 style="font-size:21px;margin:4px 0 4px">${q}</h1><div class="small muted">${sub}</div>
+    <div class="ynbtns"><button class="btn ghost" onclick="${no}">No</button><button class="btn tomato" onclick="${yes}">Yes</button></div></div>`;
+  if (PICK.step === "q_allergy") return yn("Any food allergies or intolerances?", "For example nuts, gluten or lactose.", "safetyStep('allergy',false)", "safetyStep('allergy',true)", 1);
+  if (PICK.step === "q_diet") return yn("Do you follow a diet?", "For example vegetarian, vegan or no pork.", "safetyStep('diet',false)", "safetyStep('diet',true)", 2)
+    + `<div style="text-align:center"><button class="link" onclick="PICK.step='${PICK.allergy ? "allergy" : "q_allergy"}';rerender()">Back</button></div>`;
+  const back = `<button class="link" onclick="PICK.step='${PICK.step === "allergy" ? "q_allergy" : "q_diet"}';rerender()">Back</button>`;
+  if (PICK.step === "diet") {
+    return `<div class="sect">Which diet?</div><div class="chips">${di.map(o => chipS(o.value, o.label, o.icon, true)).join("")}</div>
+      <div class="row" style="margin-top:12px">${back}<span class="grow"></span><button class="btn tomato sm" onclick="sendSafety()">Done</button></div>`;
+  }
+  // step "allergy": the 14 EU groups, details only on demand
+  const covers = al.filter(o => st(o.value)).map(o => `<div><b>${esc(o.label)}</b>: ${esc([o.value, ...o.items.map(x => x[1])].join(", "))}</div>`).join("");
+  const sugg = PICK.sugg ? [...PICK.sugg.never.map(v => [v, "never"]), ...PICK.sugg.maybe.map(v => [v, "maybe"])] : [];
+  return `<div class="sect">Which ones? <span class="small muted">· tap once: never, twice: not sure</span></div>
+    <div class="chips">${al.map(o => chipS(o.value, o.label, o.icon)).join("")}</div>
+    ${covers ? `<div class="covers">${icon("info",13)} I'll leave out anything with:${covers}</div>` : ""}
+    <button class="link" style="padding:6px 0;display:block" onclick="PICK.open=!PICK.open;rerender()">${PICK.open ? "Hide single ingredients ▴" : "Only some of them? Pick single ingredients ▾"}</button>
+    ${PICK.open ? al.filter(o => o.items.length).map(o => `<div class="small muted" style="margin:8px 0 4px">${esc(o.label)}</div><div class="chips">${o.items.map(([t, l]) => chipS(t, l, o.icon)).join("")}</div>`).join("") : ""}
+    <button class="link" style="padding:6px 0;display:block" onclick="PICK.other=!PICK.other;rerender()">${PICK.other ? "Hide ▴" : "Something not listed? ▾"}</button>
+    ${PICK.other ? `<div class="row"><input type="text" id="safeIn" value="${esc(PICK.text)}" placeholder="${aiOn() ? "e.g. allergic to kiwi, maybe celery" : "e.g. kiwi, passion fruit"}" oninput="PICK.text=this.value" onkeydown="if(event.key==='Enter')checkSafetyText()">
+      ${micBtn("safeIn", "checkSafetyText")}<button class="btn ghost sm" onclick="checkSafetyText()">Check</button></div>
+      <div class="small muted" style="margin-top:4px">${aiOn() ? `${icon("sparkles",12)} AI (mock) reads this. You confirm each item.` : "AI understanding is off, so each entry counts as one ingredient. You confirm each item."}</div>
+      ${sugg.length ? `<div class="understood">${PICK.sugg.engine.startsWith("literal") ? "" : `<span class="ai">${icon("sparkles",12)} AI · mock</span> `}<b>Tap to confirm:</b>
+        <div class="chips" style="margin-top:8px">${sugg.map(([v, k]) => { const on = st(v); return `<button class="chip ${on || "sugg"}" onclick="confirmSugg('${esc(v)}','${k}')">${icon(on ? (on === "maybe" ? "circle-help" : "ban") : "sparkles", 16)}${esc(label(v))}${on ? "" : k === "maybe" ? " (not sure?)" : " (never?)"}</button>`; }).join("")}</div>
+        <div class="small" style="margin-top:6px">Nothing counts until you tap it.</div></div>` : PICK.sugg ? `<div class="understood">I didn't find an ingredient in that. Try a food name.</div>` : ""}` : ""}
+    <div class="row" style="margin-top:12px">${back}<span class="grow"></span><button class="btn tomato sm" onclick="PICK.step='q_diet';rerender()">Next</button></div>`;
+}
+function safetyStep(q, yes) {
+  PICK[q] = yes;
+  if (q === "allergy") PICK.step = yes ? "allergy" : "q_diet";
+  else if (yes) PICK.step = "diet";
+  else return sendSafety();
+  if (!yes && q === "allergy") { PICK.never = PICK.never.filter(v => !isAllergen(v)); PICK.maybe = []; PICK.fromText = []; }
+  rerender();
+}
+const isAllergen = v => !(S.safety_options || []).some(o => o.group === "diet" && o.value === v);
+function tapSafety(v, diet) {
+  if (PICK.never.includes(v)) { PICK.never = PICK.never.filter(x => x !== v); if (!diet) PICK.maybe.push(v); }
+  else if (PICK.maybe.includes(v)) PICK.maybe = PICK.maybe.filter(x => x !== v);
+  else PICK.never.push(v);
+  const y = window.scrollY; go("chat"); window.scrollTo(0, y);
+}
+async function checkSafetyText() {
+  const text = (($("safeIn") || {}).value || PICK.text || "").trim(); if (!text) return;
+  PICK.text = text;
+  const msgs = await api("/api/nlu/allergens", {text});
+  const m = msgs.find(x => x.kind === "nlu"); if (!m) return;
+  PICK.sugg = m.suggestions; PICK.nluId = m.nlu_id;
+  const y = window.scrollY; go("chat"); window.scrollTo(0, y);
+}
+function confirmSugg(v, k) {  // the user's tap is the confirmation (D-012: the language layer never sets a hard limit)
+  PICK.never = PICK.never.filter(x => x !== v); PICK.maybe = PICK.maybe.filter(x => x !== v);
+  if (PICK.fromText.includes(v)) PICK.fromText = PICK.fromText.filter(x => x !== v);   // second tap = take it back
+  else { PICK[k].push(v); PICK.fromText.push(v); }
+  const y = window.scrollY; go("chat"); window.scrollTo(0, y);
+}
+function sendSafety() {
+  const p = PICK; PICK = null;
+  if (!p.diet) p.never = p.never.filter(isAllergen);
+  const lbl = !p.allergy && !p.diet ? "No allergies, no special diet." : p.never.length || p.maybe.length ? "Never: " + [...p.never.map(label), ...p.maybe.map(v => label(v) + " (not sure)")].join(", ") : "Nothing I can't eat.";
+  answer(`safety:allergy=${p.allergy ? "yes" : "no"};diet=${p.diet ? "yes" : "no"};never=${p.never.join("|")};maybe=${p.maybe.join("|")};text=${p.fromText.join("|")};nlu=${p.fromText.length ? p.nluId || "" : ""}`, lbl);
+}
+/* "What have you got?": pantry pre-selected, quick picks, own entry, mic hook */
+function havePicker(m) {
+  if (!PICK || PICK.kind !== "have") PICK = {kind: "have", sel: m.options.filter(o => o.on).map(o => o.value), extra: []};
+  const all = [...new Set([...PICK.extra, ...m.options.map(o => o.value)])];
+  return `<div class="chips" style="margin-top:10px">${all.map(v => `<button class="chip ${PICK.sel.includes(v) ? "have" : ""}" onclick="tapHave('${esc(v)}')">${PICK.sel.includes(v) ? icon("check",16) : icon("plus",16)}${esc(v)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><input type="text" id="haveIn" placeholder="e.g. zucchini" oninput="$('haveGo').textContent = this.value.trim() || PICK.sel.length ? 'Go!' : '${m.options.some(o => o.on) ? "Anything from my kitchen" : "Skip, show me anything"}'" onkeydown="if(event.key==='Enter')addHave()">
+    ${micBtn("haveIn", "addHave")}<button class="iconbtn" onclick="addHave()" aria-label="Add">${icon("plus")}</button></div>
+    <div class="opts"><button class="opt" id="haveGo" onclick="sendHave()">${PICK.sel.length ? `Go with ${PICK.sel.length} ingredient${PICK.sel.length > 1 ? "s" : ""}!` : (m.options.some(o => o.on) ? "Anything from my kitchen" : "Skip, show me anything")}</button></div>`;
+}
+function tapHave(v) { PICK.sel = PICK.sel.includes(v) ? PICK.sel.filter(x => x !== v) : [...PICK.sel, v]; rerender(); }
+function addHave() { const v = ($("haveIn").value || "").trim().toLowerCase(); if (!v) return; if (!PICK.extra.includes(v)) PICK.extra.unshift(v); if (!PICK.sel.includes(v)) PICK.sel.push(v); rerender(); setTimeout(() => $("haveIn") && $("haveIn").focus(), 0); }
+function sendHave() {
+  const typed = (($("haveIn") || {}).value || "").trim().toLowerCase();   // typed but not added with + still counts
+  if (typed && !PICK.sel.includes(typed)) PICK.sel.push(typed);
+  const sel = PICK.sel; PICK = null; answer("have:" + sel.join("|"), sel.length ? "I've got " + sel.join(", ") + "." : "Anything is fine."); }
+
+/* ---------- swipe deck: right/♥ = save to yums, left/✕ = nope, "Cook this" = accept, tap = ingredients ----------
+   UX review 11 Dec: accept is ONE tap (button on the card), ♥ no longer opens an overlay, the reasons after a Nope sit
+   inline under the deck (the next action closes them), and yums stay available across rounds. */
+let NOPE = null;   // the last Nope whose (optional) reasons are still open: {id, title, ingredients, minutes, reasons:[], ings:[]}
+function yumList() {
+  const allYums = sessionYums();
+  return allYums.length ? `<div class="yums"><div class="small muted" style="margin-bottom:6px">${icon("heart",13)} Your yums</div>
+      ${allYums.map(r => `<div class="item">${tile(recipeIcon(r.title), "sun", "sm")}<div class="grow"><b>${esc(r.title)}</b><div class="small muted">${r.minutes ? r.minutes + " min" : ""}</div></div>
+        <button class="btn tomato sm" onclick="cook('${esc(r.id)}')">Cook this</button></div>`).join("")}</div>` : "";
+}
+const sessionYums = () => CHAT.flatMap(m => (m.recipes || []).filter(r => r.state === "yum"));
+function deck(m, live) {
+  const rs = m.recipes, open = rs.filter(r => !r.state);
+  const yums = rs.filter(r => r.state === "yum").length, cooked = rs.some(r => r.state === "cooked");
+  if (!live) return `<div class="small muted" style="align-self:center">${rs.length} idea${rs.length === 1 ? "" : "s"} · ${yums} saved${cooked ? " · 1 cooked" : ""}</div>`;
+  const allYums = sessionYums();
+  const yumStrip = yumList();
+  if (!open.length) {
+    return `${nopeStrip()}<div class="bubble">${allYums.length ? "That's this round. Cook one of your yums, or see more ideas." : "None of these? No problem."}</div>
+      ${yumStrip}<button class="btn ghost sm" style="align-self:center" onclick="more()">${icon("rotate-ccw",16)} Show me more</button>`;
+  }
+  const r = open[0], j = rs.indexOf(r), next = open[1];
+  const face = r.flipped
+    ? `<div class="back"><b>What's in it?</b><div class="small muted" style="margin:2px 0 10px">👍 or 👎 an ingredient and I'll remember it.</div>
+        <div class="ingr">${r.ingredients.map(i => { const v = (r.ing || {})[i]; return `<div class="irow"><span class="grow">${esc(i)}</span>
+          ${r.confirmNever === i ? `<div class="confirmrow"><span class="small grow" style="color:var(--never)">Never suggest ${esc(i)}?</span>
+            <button class="btn sm" style="background:var(--never)" onclick="event.stopPropagation();neverIng('${esc(r.id)}','${esc(i)}')">Yes, never</button>
+            <button class="link" onclick="event.stopPropagation();askNever('${esc(r.id)}',null)">Cancel</button></div>`
+          : `<button class="thumb ${v === true ? "on up" : ""}" onclick="event.stopPropagation();ingFeedback('${esc(r.id)}','${esc(i)}',true)" aria-label="like ${esc(i)}">👍</button>
+          <button class="thumb ${v === false ? "on down" : ""}" onclick="event.stopPropagation();ingFeedback('${esc(r.id)}','${esc(i)}',false)" aria-label="dislike ${esc(i)}">👎</button>
+          <button class="thumb" onclick="event.stopPropagation();askNever('${esc(r.id)}','${esc(i)}')" aria-label="can't eat ${esc(i)}" title="I can't eat this">🚫</button>`}</div>`; }).join("")}</div>
+        <div class="small muted" style="margin-top:8px">🚫 = I can't eat it (allergy). Asks once to confirm.</div></div>`
+    : `<div class="front">${tile(recipeIcon(r.title), COLORS[j % COLORS.length], "xl")}<h1 style="font-size:23px;margin:14px 0 4px">${esc(r.title)}</h1>
+        <div class="meta">${r.minutes ? icon("clock",13) + " " + r.minutes + " min" : ""}${r.kcal != null ? " · " + r.kcal + " kcal/100 g" : ""} ${r.fat ? `<span class="fat ${r.fat}">fat ${r.fat}</span>` : ""}</div>
+        <div class="why">${esc(r.why)}</div>
+        <button class="btn tomato" onclick="event.stopPropagation();cook('${esc(r.id)}')">${icon("check",18)} Cook this</button>
+        <div class="small muted" style="margin-top:10px">${icon("info",13)} tap the card to see ingredients</div></div>`;
+  return `<div class="deck">
+      ${next ? `<div class="scard behind"></div>` : ""}
+      <div class="scard" id="topcard" data-id="${esc(r.id)}" onclick="flip('${esc(r.id)}')"><div class="stamp yum">YUM</div><div class="stamp nope">NOPE</div>${face}</div>
+    </div>
+    <div class="deckbtns"><button class="round nope" onclick="decide('${esc(r.id)}',false)" aria-label="Nope">${icon("x",28)}</button>
+      <button class="round info" onclick="flip('${esc(r.id)}')" aria-label="Ingredients">${icon("list-checks",22)}</button>
+      <button class="round yum" onclick="decide('${esc(r.id)}',true)" aria-label="Save to yums">${icon("heart",28)}</button></div>
+    <div class="small muted" style="align-self:center">${rs.length - open.length + 1} of ${rs.length} · ✕ nope · ♥ save for later</div>${nopeStrip()}${yumStrip}`;
+}
+const findR = id => { for (const m of CHAT) for (const r of (m.recipes || [])) if (r.id === id) return r; };
+function redraw() { if (SCREEN !== "chat") return; const y = window.scrollY; go("chat"); window.scrollTo(0, y); }
+async function flip(id) {
+  const r = findR(id); if (!r) return;
+  r.flipped = !r.flipped;
+  if (r.flipped && !r.viewed) { r.viewed = true; api("/api/signal", {type: "view", session: SESSION, recipe_id: id}); }  // Tier A: implicit signal
+  redraw();
+}
+async function ingFeedback(rid, ing, like) {
+  const r = findR(rid); r.ing = r.ing || {}; r.ing[ing] = like;
+  if (NOPE && NOPE.id === rid && !like && !NOPE.ings.includes(ing)) NOPE.ings.push(ing);
+  await api("/api/signal", {type: "ingredient", session: SESSION, recipe_id: rid, ingredient: ing, like});
+  toast(like ? `👍 ${ing}: noted` : `👎 ${ing}: I'll go easy on it`);
+  redraw();
+}
+function askNever(rid, ing) { findR(rid).confirmNever = ing; redraw(); }
+async function neverIng(rid, ing) {  // explicit confirm -> hard limit; cards in this batch that contain it disappear
+  await api("/api/signal", {type: "never", session: SESSION, recipe_id: rid, ingredient: ing});
+  CHAT.forEach(m => (m.recipes || []).forEach(x => { if ((!x.state || x.state === "yum") && x.ingredients.some(i => i.includes(ing))) x.state = "blocked"; }));
+  findR(rid).confirmNever = null;
+  toast(`🚫 ${ing}: I'll never suggest it`); redraw();
+}
+async function settleNope() {  // close the open reasons: a Nope without any reason counts against the dish (server: adapt)
+  if (!NOPE) return;
+  const n = NOPE; NOPE = null;
+  await api("/api/signal", {type: "settle", session: SESSION, recipe_id: n.id, explained: n.reasons.length + n.ings.length > 0});
+}
+async function decide(id, yum) {
+  const r = findR(id); if (!r) return;
+  await settleNope();
+  if (yum) { r.state = "yum"; api("/api/signal", {type: "swipe_right", session: SESSION, recipe_id: id}); toast("♥ Saved to your yums"); redraw(); return; }
+  r.state = "nope";
+  await api("/api/feedback", {session: SESSION, recipe_id: id, accept: false});   // reject, reward 0 (as before)
+  NOPE = {id, title: r.title, ingredients: r.ingredients, minutes: r.minutes, reasons: [], ings: []};
+  redraw();
+}
+async function cook(id) {
+  await settleNope();
+  const r = findR(id);
+  const res = await api("/api/feedback", {session: SESSION, recipe_id: id, accept: true});   // accept, reward 1 (as before)
+  const no = (res || []).find(x => x.blocked);
+  if (no) { r.state = "blocked"; toast(`🚫 ${no.text}`); redraw(); return; }   // server re-checks hard limits
+  r.state = "cooked";
+  const done = {kind: "done", title: r.title, id, detail: null};
+  CHAT.push({role: "me", text: `I'll cook ${r.title}.`}, done);
+  go("chat"); scrollEnd();
+  done.detail = await getRecipe(id);
+  if (SCREEN === "chat") { go("chat"); scrollEnd(); }
+}
+/* after "Nope": optional reasons inline (critiquing, Tier A) + ingredient 👎 (D-014) + undo; the next action closes it */
+function nopeStrip() {
+  if (!NOPE) return "";
+  return `<div class="nopestrip"><div class="row"><b class="grow">Not ${esc(NOPE.title)}. Why? <span class="small muted">(optional)</span></b>
+      <button class="link" style="padding:0" onclick="undoNope()">${icon("rotate-ccw",14)} Undo</button></div>
+    <div class="chips" style="margin-top:8px">${Object.entries(CRIT).map(([k, l]) => `<button class="chip ${NOPE.reasons.includes(k) ? "avoid" : ""}" onclick="critique('${k}')">${esc(l)}</button>`).join("")}
+      ${NOPE.showIngs || NOPE.ings.length ? NOPE.ingredients.map(i => `<button class="chip ${NOPE.ings.includes(i) ? "avoid" : ""}" onclick="ingFeedback('${esc(NOPE.id)}','${esc(i)}',false)">👎 ${esc(i)}</button>`).join("")
+        : `<button class="chip" onclick="NOPE.showIngs=true;redraw()">👎 An ingredient? ▾</button>`}</div></div>`;
+}
+const CRIT = {too_long: "⏱ Takes too long", too_heavy: "🧱 Too heavy", had_recently: "🔁 Had it lately", not_today: "🙅 Just not today"};
+async function critique(k) {
+  if (!NOPE || NOPE.reasons.includes(k)) return;
+  NOPE.reasons.push(k);
+  await api("/api/signal", {type: "critique", session: SESSION, recipe_id: NOPE.id, reason: k, minutes: NOPE.minutes});
+  redraw();
+}
+async function undoNope() {  // server deletes the reject interaction; no taste penalty was applied yet
+  const r = findR(NOPE.id); r.state = undefined; r.flipped = false;
+  await api("/api/signal", {type: "undo", session: SESSION, recipe_id: NOPE.id, undone: "reject"});
+  NOPE = null; redraw();
+}
+
+/* drag to swipe (pointer events: mouse + touch) */
+function attachSwipe() {
+  const el = $("topcard"); if (!el || el._sw) return; el._sw = true;
+  let x0 = null, dx = 0, moved = false;
+  el.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; x0 = e.clientX; dx = 0; moved = false; el.setPointerCapture(e.pointerId); el.style.transition = "none"; });
+  el.addEventListener("pointermove", e => {
+    if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) > 6) moved = true;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    el.querySelector(".stamp.yum").style.opacity = Math.max(0, dx / 90); el.querySelector(".stamp.nope").style.opacity = Math.max(0, -dx / 90);
+  });
+  const end = () => {
+    if (x0 === null) return; x0 = null; el.style.transition = "transform .25s ease";
+    if (Math.abs(dx) > 90) { el.style.transform = `translateX(${dx > 0 ? 600 : -600}px) rotate(${dx / 10}deg)`; setTimeout(() => decide(el.dataset.id, dx > 0), 180); }
+    else { el.style.transform = ""; el.querySelectorAll(".stamp").forEach(s => s.style.opacity = 0); }
+  };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 async function answer(value, lbl) {
   if (value.startsWith("nav:")) return go(value.slice(4));
   CHAT.push({role: "me", text: lbl}); push(await api("/api/chat/answer", {session: SESSION, value}));
-}
-async function feedback(id, title, accept) {
-  await api("/api/feedback", {session: SESSION, recipe_id: id, accept});
-  if (accept) {
-    CHAT.push({role: "me", text: `I'll cook ${title}.`}, {kind: "done", title});
-    go("chat"); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
-  } else {  // keep the other suggestions usable; mark this one as skipped
-    CHAT.forEach(m => (m.recipes || []).forEach(r => { if (r.id === id) r.skipped = true; }));
-    rerender();
-  }
 }
 async function sayText() {
   const el = $("say"), text = el.value.trim(); if (!text) return;
@@ -402,13 +738,17 @@ async function sayText() {
   setTimeout(() => $("say") && $("say").focus(), 50);
 }
 function scrollEnd() { setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30); }
-async function more() { CHAT.push({role: "me", text: "None of these."}); push(await api("/api/more", {session: SESSION})); }
+async function more() {
+  await settleNope();
+  const hadYum = sessionYums().length > 0;   // any saved yum in this conversation: then it isn't "none of these"
+  CHAT.push({role: "me", text: "Show me more."}); push(await api("/api/more", {session: SESSION, had_yum: hadYum}));
+}
 
 /* ---------- pantry ---------- */
 function pantryScreen() {
   const add = STAPLES.filter(v => !S.pantry.includes(v));
   return `<div class="row">${tile("refrigerator","mint")}<div><h1>My pantry</h1></div></div>
-  <p class="muted">What you have at home. I use it for "Cook with what I have".</p>
+  <p class="muted">What you have at home. I use it for "What can I make with…?".</p>
   <div class="row"><input type="text" id="pin" placeholder="Add an ingredient, e.g. eggs" onkeydown="if(event.key==='Enter')addPantry()">
   <button class="iconbtn" onclick="addPantry()" aria-label="Add">${icon("plus")}</button></div>
   <h2>In my kitchen (${S.pantry.length})</h2>
@@ -432,25 +772,41 @@ function offersScreen() {
 
 /* ---------- me / profile ---------- */
 function meScreen() {
+  /* UX review 11 Dec: limits are edited right here (tap a chip -> remove / not sure; "+ Add"), no 6-step wizard needed.
+     Sections say what they are: allergies, diet, nutrition limits (not everything under "Never"). */
   const k = S.constraints;
-  const src = c => c.source === "text" ? " · from your text" : c.source === "chat" ? " · from the chat" : c.origin === "learned" ? " · learned" : " · tapped";
-  const chips = (list, cls, ic) => list.map(c => `<span class="chip ${cls}" title="${esc(src(c).slice(3))}">${icon(ic(c), 16)}${esc(c.attribute === "ingredient" ? label(c.value) : limitLabel(c))}${c.source === "text" || c.source === "chat" ? `<span class="spark" style="display:inline-flex">${icon("sparkles",14)}</span>` : ""}</span>`).join("");
-  const never = k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) >= 1);
-  const maybe = k.filter(c => c.strength === "hard" && c.attribute === "ingredient" && (c.confidence ?? 1) < 1);
+  const dietKeys = (S.safety_options || []).filter(o => o.group === "diet").map(o => o.value);
+  const spark = c => c.source === "text" || c.source === "chat" ? `<span class="spark" style="display:inline-flex">${icon("sparkles",14)}</span>` : "";
+  const chip = (c, cls, ic) => `<button class="chip ${cls} ${ME.edit === c.id ? "sel" : ""}" onclick="ME.add=null;ME.edit=${ME.edit === c.id ? "null" : c.id};rerender()">${icon(ic, 16)}${esc(c.attribute === "ingredient" ? label(c.value) : limitLabel(c))}${spark(c)}</button>`;
+  const editRow = list => { const c = list.find(x => x.id === ME.edit); if (!c) return "";
+    const hard = c.strength === "hard" && c.attribute === "ingredient" && !dietKeys.includes(c.value);
+    return `<div class="editrow"><b>${esc(c.attribute === "ingredient" ? label(c.value) : limitLabel(c))}</b><span class="grow"></span>
+      ${hard ? `<button class="btn ghost sm" onclick="setConf(${c.id},${(c.confidence ?? 1) >= 1 ? 0.5 : 1})">${(c.confidence ?? 1) >= 1 ? "Not sure" : "Never"}</button>` : ""}
+      <button class="btn sm" style="background:var(--never)" onclick="delConstraint(${c.id})">Remove</button></div>`; };
+  const hardIng = k.filter(c => c.strength === "hard" && c.attribute === "ingredient");
+  const allergy = hardIng.filter(c => !dietKeys.includes(c.value)), diet = hardIng.filter(c => dietKeys.includes(c.value));
   const lim = k.filter(c => c.operator === "<=");
   const likes = k.filter(c => c.strength === "soft" && c.origin === "stated");
-  const learned = k.filter(c => c.strength === "soft" && c.origin === "learned");
+  const stated = new Set(likes.map(c => c.value));
+  const learned = k.filter(c => c.strength === "soft" && c.origin === "learned" && !stated.has(c.value));
+  const none = `<span class="muted small">None.</span>`;
+  const addBtn = what => `<button class="chip addchip" onclick="ME.edit=null;ME.add=ME.add==='${what}'?null:'${what}';rerender()">${icon(ME.add === what ? "x" : "plus", 16)}${ME.add === what ? "Close" : "Add"}</button>`;
+  const opts = g => (S.safety_options || []).filter(o => o.group === g && !hardIng.some(c => c.value === o.value));
+  const addPanel = g => ME.add !== g ? "" : `<div class="addpanel"><div class="chips">${opts(g).map(o => `<button class="chip" onclick="addNever('${esc(o.value)}')">${icon(o.icon,16)}${esc(o.label)}</button>`).join("")}</div>
+      ${g === "allergen" ? `<div class="row" style="margin-top:10px"><input type="text" id="meNever" placeholder="Something else, e.g. kiwi"><button class="btn ghost sm" onclick="addNever(($('meNever').value||'').trim().toLowerCase())">Add as never</button></div>` : ""}</div>`;
   const hist = S.history.map(h => `<div class="item">${tile(recipeIcon(h.title), "sun", "sm")}<div class="grow">${esc(h.title)}<div class="stars">
     ${[1,2,3,4,5].map(n => `<button onclick="rate('${esc(h.id)}',${n})" aria-label="${n} stars">${n <= (h.rating || 0) ? "★" : "☆"}</button>`).join("")}</div></div></div>`).join("");
   return `<div class="row">${`<span class="tile lg bg-berry" style="font-size:26px;font-weight:800">${esc((S.profile.name || USER)[0].toUpperCase())}</span>`}
     <div><h1>${esc(S.profile.name || "My profile")}</h1><div class="small muted">user id: ${esc(USER)}</div></div></div>
-  <h2>Never</h2><div class="chips">${chips(never, "never", () => "ban")}${chips(maybe, "maybe", () => "circle-help")}${chips(lim, "never", () => "gauge") || ""}${!never.length && !maybe.length && !lim.length ? `<span class="muted small">Nothing set.</span>` : ""}</div>
-  <h2>Likes &amp; dislikes</h2><div class="chips">${chips(likes.filter(c => c.operator !== "avoid"), "like", () => "heart")}${chips(likes.filter(c => c.operator === "avoid"), "avoid", () => "thumbs-down") || (likes.length ? "" : `<span class="muted small">Nothing set.</span>`)}</div>
+  <h2>Allergies &amp; can't eat</h2><div class="chips">${allergy.map(c => chip(c, (c.confidence ?? 1) >= 1 ? "never" : "maybe", (c.confidence ?? 1) >= 1 ? "ban" : "circle-help")).join("") || none}${addBtn("allergen")}</div>${editRow(allergy)}${addPanel("allergen")}
+  <h2>Diet</h2><div class="chips">${diet.map(c => chip(c, "never", "ban")).join("") || none}${addBtn("diet")}</div>${editRow(diet)}${addPanel("diet")}
+  ${lim.length ? `<h2>Nutrition limits</h2><div class="chips">${lim.map(c => chip(c, "never", "gauge")).join("")}</div>${editRow(lim)}` : ""}
+  <h2>Likes &amp; dislikes</h2><div class="chips">${likes.map(c => chip(c, c.operator === "avoid" ? "avoid" : "like", c.operator === "avoid" ? "thumbs-down" : "heart")).join("") || none}</div>${editRow(likes)}
   ${learned.length ? `<h2>Learned from your choices</h2><div class="chips">${learned.map(c => `<span class="chip learned">${icon((c.weight ?? 0) < 0 || c.operator === "avoid" ? "thumbs-down" : "thumbs-up", 16)}${esc(c.value)}</span>`).join("")}</div>
-    <p class="small muted" style="margin-top:8px">I picked these up from what you accepted, skipped and rated.</p>` : ""}
-  <p class="small muted" style="margin-top:8px">${icon("sparkles",13)} = came from what you typed (you confirmed it).</p>
-  <div class="stack" style="margin-top:12px"><button class="btn ghost block" onclick="startSetup()">${icon("list-checks",20)} Edit my setup</button>
-    <button class="btn ghost block" onclick="startSetup();STEP=2;go('setup')">${icon("message-circle",20)} Describe yourself again</button></div>
+    <p class="small muted" style="margin-top:8px">I picked these up from what you cooked, skipped and rated.</p>` : ""}
+  <p class="small muted" style="margin-top:8px">Tap an entry to change or remove it.${k.some(c => c.source === "text" || c.source === "chat") ? ` ${icon("sparkles",13)} = from what you typed (you confirmed it).` : ""}</p>
+  <div class="stack" style="margin-top:12px"><button class="btn ghost block" onclick="startSetup()">${icon("list-checks",20)} Full setup (likes, goals, kitchen)</button>
+    ${aiOn() ? `<button class="btn ghost block" onclick="startSetup();STEP=2;go('setup')">${icon("message-circle",20)} Describe yourself again</button>` : ""}</div>
   <h2>My history</h2><div class="stack">${hist || `<span class="muted small">Nothing chosen yet.</span>`}</div>
   <h2>App</h2><div class="stack">
     ${consentSwitch()}
@@ -459,6 +815,14 @@ function meScreen() {
     <button class="btn ghost block" style="color:var(--never)" onclick="resetMe()">${icon("trash-2",20)} ${CONFIRM === "reset" ? "Tap again to delete everything" : "Reset my data"}</button></div>
   <div class="note">Icons: Lucide (ISC licence). Demo for RecSys26 · Tan &amp; Manzenberger.</div>`;
 }
+const ME = {edit: null, add: null};
+async function delConstraint(id) { ME.edit = null; await api("/api/constraint/delete", {id}); toast("Removed"); rerender(); }
+async function setConf(id, conf) { ME.edit = null; await api("/api/constraint/update", {id, confidence: conf}); rerender(); }
+async function addNever(v) {  // explicit tap in Me = confirmation (hard limit)
+  if (!v) return;
+  await api("/api/constraint", {kind: "strict", attribute: "ingredient", value: v});
+  toast(`🚫 ${label(v)}: never`); rerender();
+}
 const limitLabel = c => { const v = Number(c.value); return ({kcal: `≤ ${v} kcal`, carbohydrates: `≤ ${v} g carbs`, fat: `≤ ${v} g fat`})[c.attribute] + " per 100 g"; };
 async function rate(id, n) { await api("/api/rate", {recipe_id: id, rating: n}); rerender(); }
 async function switchUser() { USER = $("uid").value.trim() || "u_demo"; store.set("foodbuddy_user", USER); await boot(); }
@@ -466,11 +830,11 @@ async function resetMe() { if (CONFIRM !== "reset") { CONFIRM = "reset"; const y
 
 /* ---------- first-time tour ---------- */
 const TOUR = [
-  ["cook", "Start here", "Tell me you want to cook with what you have. I ask one or two short questions (tap or type your answer), then suggest up to three recipes, each with a reason."],
-  ["new", "Feeling adventurous?", "I suggest dishes you haven't had yet that still match your taste, and I mention when an ingredient is on offer."],
-  ["nav-pantry", "Your pantry", "Keep it up to date. The more I know about your kitchen, the better 'Cook with what I have' works."],
+  ["cook", "What can I make with…?", "Tell me what you've got. I suggest recipes as cards: tap Cook this, swipe left for nope, right to save for later. Tap a card to see what's in it."],
+  ["new", "Surprise me!", "Dishes you haven't had yet that still match your taste. I mention when an ingredient is on offer."],
+  ["nav-pantry", "Your pantry", "What you usually have at home. I pre-select it when you ask what you can make."],
   ["nav-offers", "Offers", "This week's deals near you. I'll tell you when something you usually have is cheaper."],
-  ["nav-me", "You", "Your limits, likes and history. Rate what you cooked, and you can replay this tour here."],
+  ["nav-me", "You", "Your allergies, diet, likes and history. Tap any entry to change it. You can replay this tour here."],
 ];
 let TI = 0;
 function startTour() { TI = 0; $("tour").classList.add("show"); showTip(); }
@@ -493,7 +857,10 @@ async function endTour() { $("tour").classList.remove("show"); await api("/api/t
 window.addEventListener("resize", () => { if ($("tour").classList.contains("show")) showTip(); });
 
 /* ---------- start ---------- */
-async function boot() { await loadState(); go(S.profile.onboarded ? "home" : "welcome"); }
+async function boot() {   // also after Switch user / Reset: forget the previous user's conversation and screens
+  CHAT = []; SESSION = null; NOPE = null; RECIPE = null; PICK = null;
+  await loadState(); history.replaceState({screen: "home", user: USER}, ""); SCREEN = "home"; NAV_POP = true; go("home");
+}  // no setup needed: start straight away (D-014)
 boot();
 </script>
 </body>

@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS interactions (
     interaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     recipe_id   TEXT NOT NULL REFERENCES recipes(recipe_id) ON DELETE CASCADE,
-    type        TEXT NOT NULL CHECK (type IN ('rating','accept','reject','cooked','view')),
+    type        TEXT NOT NULL CHECK (type IN ('rating','accept','reject','cooked','view')),  -- 'view' = recipe card opened (written since 11 Dec)
     value       REAL,                           -- rating 1-5; NULL for accept/reject/view
     session_id  INTEGER REFERENCES dialogue_sessions(session_id),
     ts          TEXT NOT NULL DEFAULT (datetime('now')),
@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS dialogue_turns (
     turn_no     INTEGER NOT NULL,
     actor       TEXT NOT NULL CHECK (actor IN ('system','user')),
     action      TEXT NOT NULL,                  -- system: ask | recommend | relax ; user: answer | accept | reject | quit
+                                                -- + (11 Dec, D-013/D-014 proposed) user: critique | ingredient_feedback | swipe_right | undo | say
     attribute   TEXT,                           -- e.g. 'cuisine' for ask(cuisine)
     payload     TEXT,                           -- JSON: question text, recipe ids shown, user answer
     action_prob REAL,                           -- probability the policy gave this action; needed for off-policy evaluation
@@ -151,5 +152,15 @@ CREATE TABLE IF NOT EXISTS nlu_log (
     output      TEXT NOT NULL,                  -- JSON
     engine      TEXT NOT NULL,                  -- 'mock-keywords' | model name
     confirmed   TEXT,                           -- what the user finally accepted (JSON), filled later
+    ts          TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Added 11 Dec 2026 (D-016, proposed; UX review): what happened after an accepted recipe besides a rating.
+-- Separate table because interactions.type has a CHECK constraint that existing databases can't change in place.
+CREATE TABLE IF NOT EXISTS cook_outcomes (
+    user_id     TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    recipe_id   TEXT NOT NULL REFERENCES recipes(recipe_id) ON DELETE CASCADE,
+    outcome     TEXT NOT NULL CHECK (outcome IN ('not_cooked')),
+    accepted_at TEXT,                           -- ts of the accept it answers
     ts          TEXT NOT NULL DEFAULT (datetime('now'))
 );

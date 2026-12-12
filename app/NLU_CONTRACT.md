@@ -19,3 +19,14 @@ Rules the real model must keep (requirements 9 and 10):
 
 Evaluation (D-012): labelled test sentences; precision/recall per field; missed `never` items reported separately;
 mock (keywords) vs. LLM; setup by typing vs. tapping (time, corrections).
+
+## Voice input hook (11 Dec 2026; for Samantha, not built)
+
+Mic buttons sit next to the ingredient field ("What have you got?") and the chat text field. They call
+`startVoice(inputId, onDone)` in `index.html`, which today only shows "coming soon". To build it, replace that function:
+put the recognised text into the input with id `inputId`, then call `onDone()` (`addHave` or `sayText`). The text then
+takes exactly the same path as typed text, so **no backend change** is needed and logging stays the same
+(`pantry_log` for ingredients, `nlu_log` + `dialogue_turns` 'say' for chat). Options: the browser's Web Speech API
+(`SpeechRecognition`, needs Chrome/Edge or Safari; check privacy, since Chrome sends audio to Google) or a server-side
+speech-to-text call. Set `VOICE.available = true` once it works. If voice should be logged separately (e.g. to compare
+typed vs. spoken answers), add `"via": "voice"` to the request and propose it in `decisions.md` first.
