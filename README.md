@@ -17,9 +17,10 @@ missing context in a short conversation, never breaks your limits, and suggests 
 it learns which of your preferences are strict and which are flexible.
 
 The use cases and requirements are in **[docs/requirements.md](docs/requirements.md)**.
-New (6 Dec, proposed): limited use of a language model so you can describe your eating habits in your own words. It is in
-the app as a **mock** (simple keyword matching instead of a real model, labelled "AI · mock"). See *Limited LLM support*
-in the requirements and [app/NLU_CONTRACT.md](app/NLU_CONTRACT.md) for what a real model backend must provide.
+Limited use of a language model (proposed): you can describe your eating habits or allergies in your own words. It is in
+the app as a **mock** (simple keyword matching instead of a real model, labelled "AI · mock"), and anything it reads only
+counts after you tap to confirm it. See *Limited LLM support* in the requirements and
+[app/NLU_CONTRACT.md](app/NLU_CONTRACT.md) for what a real model backend must provide.
 
 ## Try the app
 
@@ -49,14 +50,15 @@ On Windows you may need `py app.py` instead of `python app.py`.
 4. Open the app again later: Home asks **"How was it?"** with five faces, or *Didn't cook it*.
 5. **Me:** tap an allergy, diet or limit to change it (*Not sure* / *Never*) or remove it; *+ Add* for new ones.
    The full setup wizard is still there but optional.
-6. **AI mock** (switch "Use AI to understand what I type" on in setup step 2 or under *Me*):
-   - setup: type e.g. *"I'm lactose intolerant and hate coriander. I love broccoli and spicy food, and I'm trying to eat
-     fewer carbs. I have eggs, rice and onions at home."* → *Understand my text* → confirm the suggestions in the next steps;
+6. **AI mock** (switch on "Use AI to understand what I type" under *Me*; without it everything works with buttons):
+   - safety check: *Yes* → *Something not listed?* → type e.g. *"lactose intolerant, maybe celery"* → tap the
+     suggestions you want to keep;
    - conversation: type *"half an hour, no fish today"*, *"show me something else"*, *"I'm allergic to nuts"* (asks before
-     adding), or a health question (you get a fixed reply, no medical advice).
-   The mock only knows a few phrases; that is expected.
+     adding), or a health question (you get a fixed reply, no medical advice);
+   - full setup (under *Me*), step 2: describe how you eat → *Understand my text* → confirm in the next steps.
+   The mock only knows a few phrases; that is expected. The mic buttons are placeholders for voice input.
 
-![AI mock: free-text setup, suggestions to confirm, typed chat](docs/llm-mock.png)
+![AI mock: free-text setup, safety check suggestions to confirm, typed chat](docs/llm-mock.png)
 
 Your entries are saved in `app/foodrec_demo.db` (created on first start, not in git). Delete it to start fresh, or use
 *Me → Reset my data*.
@@ -66,11 +68,17 @@ Your entries are saved in `app/foodrec_demo.db` (created on first start, not in 
 - `app/nlu_mock.py`: mock language layer (keyword matching); a real LLM would replace these two functions.
 - `app/index.html`: the whole interface (mobile first). A mic button calls a stub, `startVoice()`, as the hook for voice
   input (Samantha). Icons: [Lucide](https://lucide.dev), ISC licence (`app/LICENSE-lucide.txt`).
-- `db/`: SQLite database layer that the app needs to store what you enter. The full database design will be shared later.
+- `db/`: SQLite database layer that stores everything you enter and every signal the app learns from (swipes, reasons,
+  ingredient thumbs, ratings). The full database design will be shared later.
 
 Planned architecture: knowledge-based rules (hard limits) → deep learning taste model trained on the course's
 AllRecipes ratings → reinforcement learning policy that decides each turn whether to ask, recommend or suggest relaxing
 a preference, trained against simulated users.
+
+## Branches
+- `main`: the app as described above.
+- `bob-berry`: **Bob Berry**, our fly mascot (work in progress, not wired into the app yet). Open
+  `app/mascot/buddy-fly-demo.html` on that branch to see the animations. Art: CC0 (see `app/mascot/README.md`).
 
 ## Not in this repository
 Course material, the course's AllRecipes data and our internal notes stay out of git (see `.gitignore`).
