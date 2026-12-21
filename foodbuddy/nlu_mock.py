@@ -2,7 +2,7 @@
 
 Why a mock: the frontend can be designed now, and the functions below fix the contract the real LLM backend must meet
 (same inputs, same JSON-like outputs). The mock is also the planned **baseline** for evaluating the LLM (D-012).
-Swap it by writing `nlu_llm.py` with the same two functions and changing one import in app.py.
+Swap it by writing `nlu_llm.py` with the same two functions and changing one import in core.py.
 
 Contract
 --------
@@ -34,8 +34,8 @@ import re
 
 ENGINE = "mock-keywords"
 
-# words -> canonical keys (keys match GROUPS in app.py or ingredient names in the recipes)
-ALLERGEN_WORDS = {  # keys = the 14 EU allergen groups in app.py (ALLERGENS), plus specific nuts / shellfish
+# words -> canonical keys (keys match GROUPS in core.py or ingredient names in the recipes)
+ALLERGEN_WORDS = {  # keys = the 14 EU allergen groups in core.py (ALLERGENS), plus specific nuts / shellfish
     "peanut": "peanut", "peanuts": "peanut", "groundnut": "peanut",
     "nut": "tree nuts", "nuts": "tree nuts", "tree nuts": "tree nuts", "tree nut": "tree nuts",
     "almond": "almond", "almonds": "almond", "walnut": "walnut", "walnuts": "walnut", "hazelnut": "hazelnut",

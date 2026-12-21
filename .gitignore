@@ -1,11 +1,28 @@
-# local databases and caches
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables and secrets
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# Local application data (RECSYS_DATA_DIR on the server) and databases
+data/
 *.db
 *.db-journal
 *.db-wal
 *.db-shm
-__pycache__/
+
 # lab data and course material never go into git
-data/
 *.csv
 *.pdf
 *.msg

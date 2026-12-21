@@ -1,9 +1,7 @@
 """Demo interface for the RecSys26 food counselling assistant (6 Dec 2026, RS with Claude; PROPOSED).
 
-One web page, Python standard library only:
-    python app.py            -> open http://localhost:8000
-    python app.py --db PATH  -> use another database (e.g. one with the lab's all_recipe.csv loaded)
-    python app.py --phone    -> also open it on a phone in the same Wi-Fi
+Conversation logic and the JSON API handlers. The Flask app in ../app.py serves the page and calls
+`setup`, `state_payload`, `recipe_detail` and `route` from here.
 
 What it shows (sketch of 22 Nov + scope v2):
   * UC1 cooking with what is at hand, UC2 something new but enjoyable (UC3 restaurants: not in this demo)
@@ -15,21 +13,16 @@ The "assistant" here is the FIXED QUESTION SCRIPT, i.e. the baseline of D-008; t
 """
 from __future__ import annotations
 
-import argparse
 import json
 import re
-import sys
 from collections import Counter
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "db"))
-import foodrec_db as db  # noqa: E402
-import demo_data  # noqa: E402
-import nlu_mock as nlu  # noqa: E402  (D-012 mock; swap for an LLM module with the same functions)
+from db import foodrec_db as db
+from . import demo_data
+from . import nlu_mock as nlu  # D-012 mock; swap for an LLM module with the same functions
 
-DB_PATH = HERE / "foodrec_demo.db"
+DB_PATH: Path | None = None  # set by setup(); lives in the data directory (RECSYS_DATA_DIR), not in git
 SESSIONS: dict[int, dict] = {}  # dialogue state of open sessions (lost on restart; turns are in the DB)
 TIME_OPTIONS = [15, 30, 45, 0]  # 0 = no limit
 FSA_FAT_LOW, FSA_FAT_HIGH = 3.0, 17.5  # g/100 g, handbook p. 910, Table 6 (also in kb_rules)
@@ -741,199 +734,134 @@ def state_payload(c, user):
     )
 
 
-# ---------------------------------------------------------------- HTTP
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *a):
-        pass
-
-    def _send(self, code, body, ctype="application/json"):
-        data = body if isinstance(body, bytes) else json.dumps(body).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def do_GET(self):
-        static = {"/": ("index.html", "text/html; charset=utf-8"),
-                  "/index.html": ("index.html", "text/html; charset=utf-8"),
-                  "/icons.js": ("icons.js", "text/javascript; charset=utf-8"),
-                  "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
-                  "/app-icon.svg": ("app-icon.svg", "image/svg+xml")}
-        if self.path in static:
-            name, ctype = static[self.path]
-            return self._send(200, (HERE / name).read_bytes(), ctype)
-        if self.path.startswith("/api/recipe?"):
-            from urllib.parse import parse_qs, urlparse
-            q = parse_qs(urlparse(self.path).query)
-            c = con()
-            return self._send(200, recipe_detail(c, (q.get("user") or ["u_demo"])[0][:40], (q.get("id") or [""])[0]))
-        if self.path.startswith("/api/state"):
-            user = self.path.split("user=")[-1] if "user=" in self.path else "u_demo"
-            c = con()
-            db.add_user(c, user)
-            return self._send(200, state_payload(c, user))
-        self._send(404, {"error": "not found"})
-
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length", 0))
-        req = json.loads(self.rfile.read(n) or b"{}")
-        user = str(req.get("user") or "u_demo")[:40]
-        c = con()
-        db.add_user(c, user)
-        try:
-            msgs = self.route(c, user, req)
-        except Exception as e:  # keep the demo running; show the error in the chat
-            msgs = [dict(role="system", kind="info", text=f"Error: {e}")]
-        self._send(200, dict(messages=msgs, state=state_payload(c, user)))
-
-    def route(self, c, user, req):
-        p = self.path
-        if p == "/api/constraint":
-            kind = req["kind"]  # strict | unsure | avoid | like
-            strength = "hard" if kind in ("strict", "unsure") else "soft"
-            op = {"strict": None, "unsure": None, "avoid": "avoid", "like": "prefer"}[kind]
-            attr = req["attribute"]
-            if op is None:
-                op = "exclude" if attr == "ingredient" else "<="
-            cid = db.add_constraint(c, user, strength, attr, op, str(req["value"]).strip().lower(),
-                                    weight=1.0 if strength == "soft" else None, origin="stated",
-                                    confidence={"strict": 1.0, "unsure": 0.5}.get(kind, 1.0))
-            c.execute("INSERT OR REPLACE INTO constraint_source VALUES (?, 'tapped', NULL)", (cid,))
-            if strength == "hard":  # set in Me: don't ask the one-time safety check again (UX re-review 11 Dec)
-                c.execute("INSERT OR REPLACE INTO user_settings VALUES (?, 'safety_checked', '1')", (user,))
-            c.commit()
+# ---------------------------------------------------------------- API (POST endpoints, called from ../app.py)
+def route(c, user, p, req):
+    """Handle one POST to the JSON API path `p` and return the chat messages to show."""
+    if p == "/api/constraint":
+        kind = req["kind"]  # strict | unsure | avoid | like
+        strength = "hard" if kind in ("strict", "unsure") else "soft"
+        op = {"strict": None, "unsure": None, "avoid": "avoid", "like": "prefer"}[kind]
+        attr = req["attribute"]
+        if op is None:
+            op = "exclude" if attr == "ingredient" else "<="
+        cid = db.add_constraint(c, user, strength, attr, op, str(req["value"]).strip().lower(),
+                                weight=1.0 if strength == "soft" else None, origin="stated",
+                                confidence={"strict": 1.0, "unsure": 0.5}.get(kind, 1.0))
+        c.execute("INSERT OR REPLACE INTO constraint_source VALUES (?, 'tapped', NULL)", (cid,))
+        if strength == "hard":  # set in Me: don't ask the one-time safety check again (UX re-review 11 Dec)
+            c.execute("INSERT OR REPLACE INTO user_settings VALUES (?, 'safety_checked', '1')", (user,))
+        c.commit()
+        return []
+    if p == "/api/constraint/delete":
+        c.execute("DELETE FROM user_constraints WHERE user_id=? AND constraint_id=?", (user, int(req["id"])))
+        c.commit()
+        return []
+    if p == "/api/pantry":
+        if req.get("action") == "remove":
+            db.remove_pantry(c, user, req["ingredient"])
+        else:
+            db.add_pantry(c, user, [x for x in str(req["ingredient"]).split(",")])
+        return []
+    if p == "/api/setup":
+        save_setup(c, user, req)
+        return []
+    if p == "/api/settings":
+        c.execute("INSERT OR REPLACE INTO user_settings VALUES (?,?,?)", (user, str(req["key"]), str(req["value"])))
+        c.commit()
+        return []
+    if p == "/api/nlu/profile":  # D-012 mock: free text -> suggested, unconfirmed profile entries
+        if not ai_on(c, user):
+            return [dict(role="system", kind="info", text="AI understanding is switched off.")]
+        text = str(req.get("text", ""))[:2000]
+        out = nlu.parse_profile(text)
+        cur = c.execute("INSERT INTO nlu_log (user_id, context, input_text, output, engine) VALUES (?,?,?,?,?)",
+                        (user, "profile", text, json.dumps(out), out["engine"]))
+        c.commit()
+        return [dict(role="system", kind="nlu", nlu_id=cur.lastrowid, suggestions=out)]
+    if p == "/api/nlu/allergens":  # safety check "anything else?": free text -> SUGGESTED never items (D-012/D-015)
+        text = str(req.get("text", ""))[:500]
+        out = nlu.parse_allergens(text, [o["value"] for o in SAFETY_OPTIONS]) if ai_on(c, user) else \
+            nlu.literal_items(text)  # AI off: each comma-separated entry is taken as an ingredient name
+        cur = c.execute("INSERT INTO nlu_log (user_id, context, input_text, output, engine) VALUES (?,?,?,?,?)",
+                        (user, "safety", text, json.dumps(out), out["engine"]))
+        c.commit()
+        return [dict(role="system", kind="nlu", nlu_id=cur.lastrowid, suggestions=out)]
+    if p == "/api/chat/say":  # D-012 mock: typed message in the conversation
+        sid = int(req["session"])
+        if sid not in SESSIONS:
+            return [dict(role="system", kind="info", text="This conversation has ended. Start a new one.")]
+        if not ai_on(c, user):
+            return [dict(role="system", kind="info", text="AI understanding is switched off. Please use the buttons.")]
+        return say(c, user, sid, str(req.get("text", ""))[:500])
+    if p == "/api/tour_done":
+        c.execute("INSERT INTO user_profile (user_id, tour_done_at) VALUES (?, datetime('now')) "
+                  "ON CONFLICT(user_id) DO UPDATE SET tour_done_at=datetime('now')", (user,))
+        c.commit()
+        return []
+    if p == "/api/chat/start":
+        for (old,) in c.execute("SELECT session_id FROM dialogue_sessions WHERE user_id=? AND outcome IS NULL",
+                                (user,)).fetchall():  # left without an outcome (back button, ←): abandoned
+            db.end_session(c, old, "abandoned")
+            SESSIONS.pop(old, None)
+        sid = db.start_session(c, user, policy="script")
+        goal = req.get("goal") if req.get("goal") in ("at_hand", "new") else None
+        SESSIONS[sid] = dict(goal=goal, max_minutes=None, shown=set())
+        if goal:
+            db.log_turn(c, sid, "user", "answer", attribute="goal", payload=dict(value=goal))
+        return [dict(role="system", kind="session", session=sid)] + next_system_turn(c, user, sid)
+    if p == "/api/chat/answer":
+        sid = int(req["session"])
+        if sid not in SESSIONS:
+            return [dict(role="system", kind="info", text="This conversation has ended. Start a new one.")]
+        return handle_answer(c, user, sid, str(req["value"]))
+    if p == "/api/feedback":
+        sid, rid, accept = int(req["session"]), req["recipe_id"], bool(req["accept"])
+        if accept and (bad := hard_conflict(c, user, rid)):  # never accept a recipe that breaks a hard limit
+            return [dict(role="system", kind="info", blocked=True, conflict=bad,
+                         text=f"That one clashes with \"{bad}\" on your never list, so I took it out.")]
+        db.log_turn(c, sid, "user", "accept" if accept else "reject", payload=dict(recipe_id=rid),
+                    reward=1.0 if accept else 0.0)
+        db.log_feedback(c, user, rid, "accept" if accept else "reject", session_id=sid)
+        if accept:  # a reject is only turned into a taste penalty once its reason is known (signal 'settle')
+            adapt(c, user, rid, 0.2)
+        if accept:
+            db.end_session(c, sid, "accepted")
+            SESSIONS.pop(sid, None)
+            return [dict(role="system", kind="info", text="Enjoy! Next time you open the app I'll ask how it was.")]
+        return [dict(role="system", kind="info", text="Noted.")]
+    if p == "/api/signal":  # new feedback signals from the swipe deck (D-013 Tier A, D-014 proposed)
+        return signal(c, user, req)
+    if p == "/api/more":
+        sid = int(req["session"])
+        if sid not in SESSIONS:
             return []
-        if p == "/api/constraint/delete":
-            c.execute("DELETE FROM user_constraints WHERE user_id=? AND constraint_id=?", (user, int(req["id"])))
-            c.commit()
-            return []
-        if p == "/api/pantry":
-            if req.get("action") == "remove":
-                db.remove_pantry(c, user, req["ingredient"])
-            else:
-                db.add_pantry(c, user, [x for x in str(req["ingredient"]).split(",")])
-            return []
-        if p == "/api/setup":
-            save_setup(c, user, req)
-            return []
-        if p == "/api/settings":
-            c.execute("INSERT OR REPLACE INTO user_settings VALUES (?,?,?)", (user, str(req["key"]), str(req["value"])))
-            c.commit()
-            return []
-        if p == "/api/nlu/profile":  # D-012 mock: free text -> suggested, unconfirmed profile entries
-            if not ai_on(c, user):
-                return [dict(role="system", kind="info", text="AI understanding is switched off.")]
-            text = str(req.get("text", ""))[:2000]
-            out = nlu.parse_profile(text)
-            cur = c.execute("INSERT INTO nlu_log (user_id, context, input_text, output, engine) VALUES (?,?,?,?,?)",
-                            (user, "profile", text, json.dumps(out), out["engine"]))
-            c.commit()
-            return [dict(role="system", kind="nlu", nlu_id=cur.lastrowid, suggestions=out)]
-        if p == "/api/nlu/allergens":  # safety check "anything else?": free text -> SUGGESTED never items (D-012/D-015)
-            text = str(req.get("text", ""))[:500]
-            out = nlu.parse_allergens(text, [o["value"] for o in SAFETY_OPTIONS]) if ai_on(c, user) else \
-                nlu.literal_items(text)  # AI off: each comma-separated entry is taken as an ingredient name
-            cur = c.execute("INSERT INTO nlu_log (user_id, context, input_text, output, engine) VALUES (?,?,?,?,?)",
-                            (user, "safety", text, json.dumps(out), out["engine"]))
-            c.commit()
-            return [dict(role="system", kind="nlu", nlu_id=cur.lastrowid, suggestions=out)]
-        if p == "/api/chat/say":  # D-012 mock: typed message in the conversation
-            sid = int(req["session"])
-            if sid not in SESSIONS:
-                return [dict(role="system", kind="info", text="This conversation has ended. Start a new one.")]
-            if not ai_on(c, user):
-                return [dict(role="system", kind="info", text="AI understanding is switched off. Please use the buttons.")]
-            return say(c, user, sid, str(req.get("text", ""))[:500])
-        if p == "/api/tour_done":
-            c.execute("INSERT INTO user_profile (user_id, tour_done_at) VALUES (?, datetime('now')) "
-                      "ON CONFLICT(user_id) DO UPDATE SET tour_done_at=datetime('now')", (user,))
-            c.commit()
-            return []
-        if p == "/api/chat/start":
-            for (old,) in c.execute("SELECT session_id FROM dialogue_sessions WHERE user_id=? AND outcome IS NULL",
-                                    (user,)).fetchall():  # left without an outcome (back button, ←): abandoned
-                db.end_session(c, old, "abandoned")
-                SESSIONS.pop(old, None)
-            sid = db.start_session(c, user, policy="script")
-            goal = req.get("goal") if req.get("goal") in ("at_hand", "new") else None
-            SESSIONS[sid] = dict(goal=goal, max_minutes=None, shown=set())
-            if goal:
-                db.log_turn(c, sid, "user", "answer", attribute="goal", payload=dict(value=goal))
-            return [dict(role="system", kind="session", session=sid)] + next_system_turn(c, user, sid)
-        if p == "/api/chat/answer":
-            sid = int(req["session"])
-            if sid not in SESSIONS:
-                return [dict(role="system", kind="info", text="This conversation has ended. Start a new one.")]
-            return handle_answer(c, user, sid, str(req["value"]))
-        if p == "/api/feedback":
-            sid, rid, accept = int(req["session"]), req["recipe_id"], bool(req["accept"])
-            if accept and (bad := hard_conflict(c, user, rid)):  # never accept a recipe that breaks a hard limit
-                return [dict(role="system", kind="info", blocked=True, conflict=bad,
-                             text=f"That one clashes with \"{bad}\" on your never list, so I took it out.")]
-            db.log_turn(c, sid, "user", "accept" if accept else "reject", payload=dict(recipe_id=rid),
-                        reward=1.0 if accept else 0.0)
-            db.log_feedback(c, user, rid, "accept" if accept else "reject", session_id=sid)
-            if accept:  # a reject is only turned into a taste penalty once its reason is known (signal 'settle')
-                adapt(c, user, rid, 0.2)
-            if accept:
-                db.end_session(c, sid, "accepted")
-                SESSIONS.pop(sid, None)
-                return [dict(role="system", kind="info", text="Enjoy! Next time you open the app I'll ask how it was.")]
-            return [dict(role="system", kind="info", text="Noted.")]
-        if p == "/api/signal":  # new feedback signals from the swipe deck (D-013 Tier A, D-014 proposed)
-            return signal(c, user, req)
-        if p == "/api/more":
-            sid = int(req["session"])
-            if sid not in SESSIONS:
-                return []
-            if req.get("had_yum"):  # a round with a saved yum is not "none of these" (UX review 11 Dec)
-                db.log_turn(c, sid, "user", "more", payload=dict(value="show more", had_yum=True))
-            else:
-                db.log_turn(c, sid, "user", "reject", payload=dict(value="none of these"), reward=0.0)
-            return next_system_turn(c, user, sid)
-        if p == "/api/not_cooked":  # "Didn't cook it" on Home (D-016, proposed): stored, no rating, no penalty
-            c.execute("INSERT INTO cook_outcomes (user_id, recipe_id, outcome, accepted_at) VALUES (?,?, 'not_cooked', ?)",
-                      (user, req["recipe_id"], req.get("accepted_at")))
-            c.commit()
-            return []
-        if p == "/api/constraint/update":  # Me tab: change a never into "not sure" or back (explicit tap)
-            conf = 1.0 if float(req["confidence"]) >= 1 else 0.5
-            c.execute("UPDATE user_constraints SET confidence=?, updated_at=datetime('now') WHERE user_id=? AND "
-                      "constraint_id=? AND strength='hard'", (conf, user, int(req["id"])))
-            c.commit()
-            return []
-        if p == "/api/rate":
-            rating = max(1, min(5, int(req["rating"])))
-            db.log_feedback(c, user, req["recipe_id"], "cooked", value=rating)
-            adapt(c, user, req["recipe_id"], 0.1 * (rating - 3))
-            return []
-        if p == "/api/reset":  # demo convenience: wipe this user's data
-            for t in ["dialogue_turns WHERE session_id IN (SELECT session_id FROM dialogue_sessions WHERE user_id=?)",
-                      "interactions WHERE user_id=?", "dialogue_sessions WHERE user_id=?",
-                      "user_constraints WHERE user_id=?", "pantry WHERE user_id=?", "pantry_log WHERE user_id=?", "cook_outcomes WHERE user_id=?",
-                      "user_profile WHERE user_id=?", "user_settings WHERE user_id=?", "nlu_log WHERE user_id=?"]:
-                c.execute("DELETE FROM " + t, (user,))
-            c.commit()
-            return []
-        raise ValueError(f"unknown endpoint {p}")
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default=str(DB_PATH))
-    ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--phone", action="store_true",
-                    help="also reachable from a phone in the same Wi-Fi (http://<this computer's IP>:PORT)")
-    a = ap.parse_args()
-    setup(Path(a.db))
-    host = "0.0.0.0" if a.phone else "127.0.0.1"
-    print(f"Food counselling assistant demo: http://localhost:{a.port}  (database: {a.db})")
-    if a.phone:
-        import socket
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("10.255.255.255", 1)); ip = s.getsockname()[0]
-        except OSError:
-            ip = "<this computer's IP>"
-        print(f"On your phone (same Wi-Fi): http://{ip}:{a.port}")
-    ThreadingHTTPServer((host, a.port), Handler).serve_forever()
+        if req.get("had_yum"):  # a round with a saved yum is not "none of these" (UX review 11 Dec)
+            db.log_turn(c, sid, "user", "more", payload=dict(value="show more", had_yum=True))
+        else:
+            db.log_turn(c, sid, "user", "reject", payload=dict(value="none of these"), reward=0.0)
+        return next_system_turn(c, user, sid)
+    if p == "/api/not_cooked":  # "Didn't cook it" on Home (D-016, proposed): stored, no rating, no penalty
+        c.execute("INSERT INTO cook_outcomes (user_id, recipe_id, outcome, accepted_at) VALUES (?,?, 'not_cooked', ?)",
+                  (user, req["recipe_id"], req.get("accepted_at")))
+        c.commit()
+        return []
+    if p == "/api/constraint/update":  # Me tab: change a never into "not sure" or back (explicit tap)
+        conf = 1.0 if float(req["confidence"]) >= 1 else 0.5
+        c.execute("UPDATE user_constraints SET confidence=?, updated_at=datetime('now') WHERE user_id=? AND "
+                  "constraint_id=? AND strength='hard'", (conf, user, int(req["id"])))
+        c.commit()
+        return []
+    if p == "/api/rate":
+        rating = max(1, min(5, int(req["rating"])))
+        db.log_feedback(c, user, req["recipe_id"], "cooked", value=rating)
+        adapt(c, user, req["recipe_id"], 0.1 * (rating - 3))
+        return []
+    if p == "/api/reset":  # demo convenience: wipe this user's data
+        for t in ["dialogue_turns WHERE session_id IN (SELECT session_id FROM dialogue_sessions WHERE user_id=?)",
+                  "interactions WHERE user_id=?", "dialogue_sessions WHERE user_id=?",
+                  "user_constraints WHERE user_id=?", "pantry WHERE user_id=?", "pantry_log WHERE user_id=?", "cook_outcomes WHERE user_id=?",
+                  "user_profile WHERE user_id=?", "user_settings WHERE user_id=?", "nlu_log WHERE user_id=?"]:
+            c.execute("DELETE FROM " + t, (user,))
+        c.commit()
+        return []
+    raise ValueError(f"unknown endpoint {p}")

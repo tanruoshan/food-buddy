@@ -2,7 +2,7 @@
 
 The app talks to the language layer only through two functions in `nlu_mock.py`. Today they use keyword matching
 (**mock**, also the planned evaluation baseline). A real LLM backend (e.g. GWDG Chat AI, OpenAI-compatible API) replaces
-them by implementing the same two functions in a new module and changing one import in `app.py`.
+them by implementing the same two functions in a new module and changing one import in `foodbuddy/core.py`.
 
 | Function | Called by | Input | Output (JSON-like dict) |
 |---|---|---|---|

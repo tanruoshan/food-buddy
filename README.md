@@ -20,26 +20,37 @@ The use cases and requirements are in **[docs/requirements.md](docs/requirements
 Limited use of a language model (proposed): you can describe your eating habits or allergies in your own words. It is in
 the app as a **mock** (simple keyword matching instead of a real model, labelled "AI · mock"), and anything it reads only
 counts after you tap to confirm it. See *Limited LLM support* in the requirements and
-[app/NLU_CONTRACT.md](app/NLU_CONTRACT.md) for what a real model backend must provide.
+[foodbuddy/NLU_CONTRACT.md](foodbuddy/NLU_CONTRACT.md) for what a real model backend must provide.
 
 ## Try the app
 
-You need **Python 3.10 or newer**. Nothing else to install.
+The app is a small [Flask](https://flask.palletsprojects.com) application, set up like the course's
+RecSys26 template so it can be deployed on the university server. You need **Python 3.10 or newer**
+(the server runs Python 3.14).
 
 ### On a laptop
 ```bash
 git clone <this repository's URL>
-cd <repository folder>/app
+cd <repository folder>
+python -m venv .venv
+.venv\Scripts\activate          # Windows; on macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
 python app.py
 ```
-Then open **http://localhost:8000** in your browser. Keep the terminal open while you use the app; press `Ctrl+C` to stop.
-On Windows you may need `py app.py` instead of `python app.py`.
+Then open **http://localhost:5000** in your browser. Keep the terminal open while you use the app; press `Ctrl+C` to stop.
+On Windows you may need `py` instead of `python`.
 
 ### On a phone
-1. Start the app on your laptop with `python app.py --phone`. It prints an address like `http://192.168.1.23:8000`.
+1. Start the app on your laptop with `flask --app app run --host 0.0.0.0`. Find your laptop's address
+   (e.g. `ipconfig` on Windows) and use `http://<that address>:5000`.
 2. Connect your phone to the **same Wi-Fi** as the laptop and open that address in the phone's browser.
    If Windows asks whether Python may use the network, allow it for private networks.
 3. Optional: in the browser menu choose **Add to Home Screen**. It then opens full-screen with its own icon, like an app.
+
+### On the university server
+Deployed automatically from `main` to https://recsys.uni-regensburg.de/group98/ (university network or VPN).
+The server imports `app` from `app.py` and sets `RECSYS_DATA_DIR`, where the database is kept. Only push tested,
+working versions to `main`.
 
 ### What to try
 1. **What can I make with…?** Answer the two safety questions (*No, No* if you eat everything; *Yes* opens the EU's
@@ -60,14 +71,17 @@ On Windows you may need `py app.py` instead of `python app.py`.
 
 ![AI mock: free-text setup, safety check suggestions to confirm, typed chat](docs/llm-mock.png)
 
-Your entries are saved in `app/foodrec_demo.db` (created on first start, not in git). Delete it to start fresh, or use
+Your entries are saved in `data/foodrec_demo.db` locally, or in `RECSYS_DATA_DIR` on the server (created on first start, not in git). Delete it to start fresh, or use
 *Me → Reset my data*.
 
 ## How it is built (short)
-- `app/app.py`: small web server (Python standard library) and the conversation logic.
-- `app/nlu_mock.py`: mock language layer (keyword matching); a real LLM would replace these two functions.
-- `app/index.html`: the whole interface (mobile first). A mic button calls a stub, `startVoice()`, as the hook for voice
-  input (Samantha). Icons: [Lucide](https://lucide.dev), ISC licence (`app/LICENSE-lucide.txt`).
+- `app.py`: Flask entry point (the object `app`): serves the page and the JSON API under `/api/...`.
+- `foodbuddy/core.py`: the conversation logic and API handlers.
+- `foodbuddy/nlu_mock.py`: mock language layer (keyword matching); a real LLM would replace these two functions.
+- `templates/index.html`: the whole interface (mobile first). A mic button calls a stub, `startVoice()`, as the hook
+  for voice input (Samantha). URLs come from Flask (`url_for`, `ROOT`), so the app works under `/group98/` too.
+- `static/`: icons, app icon and web manifest. Icons: [Lucide](https://lucide.dev), ISC licence
+  (`static/LICENSE-lucide.txt`).
 - `db/`: SQLite database layer that stores everything you enter and every signal the app learns from (swipes, reasons,
   ingredient thumbs, ratings). The full database design will be shared later.
 

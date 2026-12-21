@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#F6D9D2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Food buddy">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/app-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/app-icon.svg">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='app-icon.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='app-icon.svg') }}">
 <title>Food buddy · RecSys26 demo</title>
-<script src="/icons.js"></script>
+<script src="{{ url_for('static', filename='icons.js') }}"></script>
+<script>const ROOT = {{ request.script_root | tojson }};  // URL prefix from Flask: "" locally, "/groupN" on the server</script>
 <style>
   :root {
     --cream: #FBF7F2; --card: #FFFFFF; --ink: #3A322C; --muted: #8E857D; --line: #EEE6DD;
@@ -213,11 +214,11 @@ const APP_OPENED = new Date().toISOString().replace("T", " ").slice(0, 19);   //
 let S = null, SESSION = null, CHAT = [], GOAL = null, SETUP = null, STEP = 0, CONFIRM = null;
 
 async function api(path, body = {}) {
-  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user: USER, ...body})});
+  const r = await fetch(ROOT + path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({user: USER, ...body})});
   const d = await r.json(); S = d.state; return d.messages || [];
 }
 async function loadState() {
-  S = await (await fetch("/api/state?user=" + encodeURIComponent(USER))).json();
+  S = await (await fetch(ROOT + "/api/state?user=" + encodeURIComponent(USER))).json();
   if (S.safety_options) NEVER.splice(0, NEVER.length, ...S.safety_options.map(o => [o.value, o.label, o.icon]));  // one list for wizard + safety check
   if (S.staples) STAPLES = S.staples;
 }
@@ -277,7 +278,7 @@ function go(screen) {
 function rerender() { const y = window.scrollY; go(SCREEN); window.scrollTo(0, y); }
 
 /* ---------- the recipe itself: shown after "Cook this" and from Recently chosen (RS 11 Dec: "the recipe didn't show") */
-async function getRecipe(id) { return await (await fetch(`/api/recipe?user=${encodeURIComponent(USER)}&id=${encodeURIComponent(id)}`)).json(); }
+async function getRecipe(id) { return await (await fetch(`${ROOT}/api/recipe?user=${encodeURIComponent(USER)}&id=${encodeURIComponent(id)}`)).json(); }
 function recipeView(d) {
   if (!d) return `<div class="small muted">Loading the recipe…</div>`;
   if (d.error) return `<div class="small muted">Sorry, I couldn't load this recipe.</div>`;
